@@ -16,7 +16,7 @@ npm run celular    # faz as 60 lições em 320 e 360 pontos, Voltar, microfone e
 
 ## Estado (28/12/2026, versão 0.1.0)
 
-Completo e testado no Chrome com tela de celular simulada. **Não está publicado**, não foi aberto em celular de verdade e ninguém da área revisou o conteúdo. Publicar só quando o Jesus pedir.
+Completo e testado no Chrome com tela de celular simulada. O código fica em https://github.com/jesusgomesea/corda-solta (público). O Jesus escolheu publicar pelo Netlify, configurado em `netlify.toml`: cada envio à `main` atualiza o site, então só envie quando ele pedir. Falta confirmar som e microfone em celular de verdade, e ninguém da área revisou o conteúdo.
 
 ## Regras
 

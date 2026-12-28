@@ -21,7 +21,7 @@ Abra no celular o endereço que aparece. Assim, o microfone e o uso sem internet
 
 ## Publicar
 
-`npm run compilar` monta tudo em `publico/`: são arquivos comuns, sem servidor nem banco de dados. Qualquer hospedagem de site estático com `https` serve. Funciona também dentro de uma pasta, como `exemplo.github.io/corda-solta/`.
+`npm run compilar` monta tudo em `publico/`: são arquivos comuns, sem servidor nem banco de dados. No Netlify, basta ligar o repositório: o `netlify.toml` já diz como montar, e cada envio atualiza o site se os testes passarem. Qualquer outra hospedagem de site estático com `https` também serve. Funciona também dentro de uma pasta, como `exemplo.github.io/corda-solta/`.
 
 Antes de divulgar:
 

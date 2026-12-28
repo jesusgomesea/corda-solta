@@ -1,0 +1,25 @@
+# O Netlify lê este arquivo a cada envio ao GitHub. Se um teste falhar, o site no ar continua o anterior.
+[build]
+  command = "npm run tipos && npm test && npm run compilar"
+  publish = "publico"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "microphone=(self), camera=(), geolocation=()"
+
+# Estes mudam de nome quando mudam: podem ficar guardados para sempre.
+[[headers]]
+  for = "/app.*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/estilo.*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
