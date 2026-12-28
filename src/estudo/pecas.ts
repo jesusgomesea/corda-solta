@@ -1,4 +1,4 @@
-// Tipos das lições e peças que os três cursos usam.
+// Tipos das lições e peças que os cursos usam.
 import { escolha, um, type Exercicio, type Figura, type Som, type Sorte } from './exercicios'
 import * as M from './musica'
 

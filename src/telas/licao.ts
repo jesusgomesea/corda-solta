@@ -258,7 +258,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
       case 'braco': {
         let escolhido: Lugar | null = null
         const caixa = el('div', { className: 'figura clicavel' })
-        const redesenhar = (certos: Lugar[] = []) => { const onde = caixa.querySelector('.rolavel')?.scrollLeft; caixa.replaceChildren(braco({ ate: e.ate, corda: e.corda, marcas: [...certos.map((l) => ({ ...l, texto: nomeEm(l.corda, l.casa), forte: true })), ...(escolhido && !certos.some((c) => c.corda === escolhido!.corda && c.casa === escolhido!.casa) ? [{ ...escolhido, texto: fase === 'responde' && !certos.length ? '?' : nomeEm(escolhido.corda, escolhido.casa) }] : [])], aoClicar: (l) => { if (fase === 'responde') { escolhido = l; redesenhar(); conferirPronta() } } })); if (onde !== undefined) { caixa.dataset.fixo = '1'; const r = caixa.querySelector('.rolavel')!; r.scrollLeft = onde } }
+        const redesenhar = (certos: Lugar[] = []) => { const onde = caixa.querySelector('.rolavel')?.scrollLeft; caixa.replaceChildren(braco({ ate: e.ate, corda: e.corda, soltas: e.soltas, marcas: [...certos.map((l) => ({ ...l, texto: nomeEm(l.corda, l.casa, false, e.soltas), forte: true })), ...(escolhido && !certos.some((c) => c.corda === escolhido!.corda && c.casa === escolhido!.casa) ? [{ ...escolhido, texto: fase === 'responde' && !certos.length ? '?' : nomeEm(escolhido.corda, escolhido.casa, false, e.soltas) }] : [])], aoClicar: (l) => { if (fase === 'responde') { escolhido = l; redesenhar(); conferirPronta() } } })); if (onde !== undefined) { caixa.dataset.fixo = '1'; const r = caixa.querySelector('.rolavel')!; r.scrollLeft = onde } }
         redesenhar()
         return { corpo: [caixa], pronta: () => !!escolhido, dada: () => escolhido, revelar: () => redesenhar(e.certos), conferir: () => { const certo = corrigir(e, escolhido!); redesenhar(e.certos); return { certo } } }
       }
@@ -367,9 +367,9 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
     const redesenhar = (certos?: Lugar[]) => {
       const onde = caixa.querySelector('.rolavel')?.scrollLeft, feitos = certos ?? tocados
       const guia = e.mostra && !certos ? e.certos.filter((c, i) => e.certos.findIndex((x) => igual(x, c)) === i && !tocados.some((x) => igual(x, c))) : []
-      caixa.replaceChildren(braco({ de: e.de, ate: e.ate, marcas: [...guia.map((l) => ({ ...l, texto: '' })), ...feitos.map((l, i) => ({ ...l, texto: String(i + 1), forte: true }))], aoClicar: (l) => {
+      caixa.replaceChildren(braco({ de: e.de, ate: e.ate, soltas: e.soltas, marcas: [...guia.map((l) => ({ ...l, texto: '' })), ...feitos.map((l, i) => ({ ...l, texto: String(i + 1), forte: true }))], aoClicar: (l) => {
         if (fase !== 'responde' || tocados.length >= e.certos.length) return
-        void sons.nota(midiEm(l.corda, l.casa)); tocados = [...tocados, l]; redesenhar()
+        void sons.nota(midiEm(l.corda, l.casa, e.soltas)); tocados = [...tocados, l]; redesenhar()
       } }))
       if (onde !== undefined) { caixa.dataset.fixo = '1'; caixa.querySelector('.rolavel')!.scrollLeft = onde }
       conta.textContent = `${feitos.length} de ${e.certos.length}`; apagar.hidden = !tocados.length || !!certos

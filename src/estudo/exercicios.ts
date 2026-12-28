@@ -21,8 +21,8 @@ export interface Marca extends M.Lugar { texto?: string; forte?: boolean }
 export interface MarcaTecla { midi: number; texto?: string; forte?: boolean }
 /** Figura que acompanha a pergunta ou a explicação. */
 export type Figura =
-  | { tipo: 'braco'; marcas: Marca[]; de?: number; ate?: number; /** Ordem de tocar: as notas acendem junto com o som. */ caminho?: (M.Lugar | null)[] }
-  | { tipo: 'tab'; passos: (M.Lugar | null)[] }
+  | { tipo: 'braco'; marcas: Marca[]; de?: number; ate?: number; /** Ordem de tocar: as notas acendem junto com o som. */ caminho?: (M.Lugar | null)[]; /** Cordas soltas, da 1ª à mais grossa. Sem isto, é a guitarra. */ soltas?: number[] }
+  | { tipo: 'tab'; passos: (M.Lugar | null)[]; soltas?: number[] }
   | { tipo: 'acorde'; nome?: string; forma: M.Forma }
   | { tipo: 'pauta'; /** Passos a partir da 1ª linha: Mi na clave de Sol, Sol na de Fá. De -2 a 10. */ passo: number; clave?: 'sol' | 'fa' }
   | { tipo: 'teclas'; marcas: MarcaTecla[]; de?: number; ate?: number }
@@ -34,7 +34,7 @@ export interface Escolha extends Comum { tipo: 'escolha'; opcoes: string[]; cert
 export interface Montar extends Comum { tipo: 'montar'; pecas: string[]; certa: string[] }
 export interface Pares extends Comum { tipo: 'pares'; pares: [string, string][] }
 /** Clicar no braço. Vale qualquer lugar da lista. */
-export interface NoBraco extends Comum { tipo: 'braco'; certos: M.Lugar[]; ate: number; corda?: number }
+export interface NoBraco extends Comum { tipo: 'braco'; certos: M.Lugar[]; ate: number; corda?: number; soltas?: number[] }
 /** Marcar as casas de um acorde. */
 export interface Desenhar extends Comum { tipo: 'desenhar'; nome: string; forma: M.Forma }
 /** Tocar no instrumento, com o aplicativo ouvindo. */
@@ -51,7 +51,7 @@ export interface NasTeclas extends Comum { tipo: 'teclas'; modo: 'uma' | 'todas'
   /** Grafia certa das notas: em Cm é Mi♭, e não Ré♯. */
   notas?: string[] }
 /** Tocar no braço da tela, na ordem certa. Com `mostra`, as casas aparecem e falta só a ordem. */
-export interface Caminho extends Comum { tipo: 'caminho'; certos: M.Lugar[]; de: number; ate: number; mostra?: boolean }
+export interface Caminho extends Comum { tipo: 'caminho'; certos: M.Lugar[]; de: number; ate: number; mostra?: boolean; soltas?: number[] }
 /** Cantar cada nota, em ordem, com o aplicativo ouvindo. Vale em qualquer oitava: cada voz tem a sua. */
 export interface Cantar extends Comum { tipo: 'cantar'; notas: number[]; /** Segundos na nota. */ segura: number; silabas?: string[] }
 export type Exercicio = Escolha | Montar | Pares | NoBraco | Desenhar | Tocar | Ritmo | Missao | NasTeclas | Cantar | Caminho

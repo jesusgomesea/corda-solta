@@ -50,13 +50,13 @@ test('todo desenho de acorde tem só notas do acorde, com a terça e a tônica n
 const TRILHA = CURSOS[0].unidades // as contas do progresso valem para cada curso; o de violão serve de exemplo
 
 // ---------- trilha
-test('três cursos, com quatro módulos cada, em ordem e completos', () => {
-  assert.deepEqual(CURSOS.map((c) => c.id), ['violao', 'teclado', 'canto'])
+test('quatro cursos, com quatro módulos cada, em ordem e completos', () => {
+  assert.deepEqual(CURSOS.map((c) => c.id), ['violao', 'baixo', 'teclado', 'canto'])
   for (const c of CURSOS) {
     assert.deepEqual(c.modulos.map((m) => m.n), [1, 2, 3, 4])
     assert.deepEqual([...new Set(c.unidades.map((u) => u.modulo))], [1, 2, 3, 4], c.id)
     assert.deepEqual(c.unidades.map((u) => u.modulo), c.unidades.map((u) => u.modulo).sort(), c.id)
-    for (const m of c.modulos) assert.ok(c.unidades.filter((u) => u.modulo === m.n).length >= 3, `${c.id} ${m.n}`)
+    for (const m of c.modulos) assert.ok(c.unidades.filter((u) => u.modulo === m.n).length >= (c.id === 'baixo' ? 2 : 3), `${c.id} ${m.n}`)
   }
   for (const c of CURSOS.slice(1)) assert.deepEqual(c.modulos.map((m) => m.titulo), ['Teoria', 'Iniciante', 'Médio', 'Avançado'])
   assert.equal(cursoDa('ar.apoio')?.id, 'canto')
@@ -76,7 +76,7 @@ test('todo exercício de toda lição tem resposta, em cem sorteios', () => {
     for (const e of lista) {
       const q = erro(l.id, s, e)
       assert.ok(e.pergunta && !/undefined|NaN/.test(JSON.stringify(e)), q)
-      if (e.som) assert.ok(e.som.grupos.length && e.som.grupos.flat().every((x) => x >= 36 && x <= 90), q)
+      if (e.som) assert.ok(e.som.grupos.length && e.som.grupos.flat().every((x) => x >= 21 && x <= 90), q)
       switch (e.tipo) {
         case 'escolha': assert.ok(e.opcoes.length >= 2 && new Set(e.opcoes).size === e.opcoes.length && e.certa >= 0 && e.certa < e.opcoes.length && corrigir(e, e.certa), q); break
         case 'montar': { const p = [...e.pecas]; for (const x of e.certa) { const i = p.indexOf(x); assert.ok(i >= 0, q); p.splice(i, 1) } assert.ok(!p.some((x) => e.certa.includes(x)), `sobra ambígua: ${q}`); assert.notEqual(e.pecas.join(), e.certa.join(), q); assert.ok(corrigir(e, e.certa)); break }
@@ -105,7 +105,7 @@ test('toda lição tem aula de verdade', () => {
     assert.ok(a.para && a.passos.length >= 2 && a.exemplo, l.id)
     const palavras = [a.para, a.exemplo, ...a.passos.map((p) => p.texto)].join(' ').split(/\s+/).length
     assert.ok(palavras >= 70, `${l.id}: só ${palavras} palavras`)
-    for (const p of a.passos) for (const g of p.som?.grupos ?? []) assert.ok(g.every((x) => x >= 28 && x <= 96), l.id)
+    for (const p of a.passos) for (const g of p.som?.grupos ?? []) assert.ok(g.every((x) => x >= 21 && x <= 96), l.id)
     for (const p of a.passos) if (p.figura?.tipo === 'teclas') { const f = p.figura; assert.ok(!M.ehPreta(f.de!) && !M.ehPreta(f.ate!) && f.marcas.every((m) => m.midi >= f.de! && m.midi <= f.ate!), l.id) }
   }
 })

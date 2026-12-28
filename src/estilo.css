@@ -45,7 +45,7 @@ main { max-width: 860px; margin: 0 auto; padding: 24px var(--margem) calc(110px 
 .tela { display: grid; gap: 26px; } .tela > * { min-width: 0; }
 
 /* ---------- caminho */
-.cursos { display: grid; grid-template-columns: 1.35fr 1fr 1fr; } .cursos button { padding: 8px 6px; line-height: 1.15; }
+.cursos { display: grid; grid-template-columns: 1fr 1fr; } .cursos button { padding: 8px 6px; line-height: 1.15; }
 .abertura { display: grid; gap: 14px; } .abertura p { font-size: 18px; }
 .acoes { display: grid; gap: 10px; } .acoes button { min-height: 56px; font-size: 18px; }
 .dia { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }

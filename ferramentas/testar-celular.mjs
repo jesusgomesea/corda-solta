@@ -1,4 +1,4 @@
-// Usa o site em telas de celular, no Chrome sem janela: as 150 lições (uma parte por módulo de cada curso) e o resto. Fotos em fotos/. Uso: npm run celular
+// Usa o site em telas de celular, no Chrome sem janela: as 174 lições (uma parte por módulo de cada curso) e o resto. Fotos em fotos/. Uso: npm run celular
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -9,7 +9,7 @@ const parte = process.argv[2]
 if (!parte) {
   await rm('fotos', { recursive: true, force: true }); await mkdir('fotos')
   // Uma parte por módulo de cada curso, quatro por vez, para não sufocar o computador.
-  const fila = ['geral', ...['violao', 'teclado', 'canto'].flatMap((c) => [1, 2, 3, 4].map((m) => `${c}-${m}`))], saidas = []
+  const fila = ['geral', ...['violao', 'baixo', 'teclado', 'canto'].flatMap((c) => [1, 2, 3, 4].map((m) => `${c}-${m}`))], saidas = []
   await Promise.all(Array.from({ length: 4 }, async () => { for (let p; (p = fila.shift());) saidas.push(await new Promise((ok) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', ok))) }))
   process.exit(saidas.some(Boolean) ? 1 : 0)
 }
@@ -37,7 +37,7 @@ const tocar = async (seletor) => { // toque de verdade, no meio do que está na 
   if (!p) throw new Error(`Não achei ${seletor}`)
   await mandar('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p[0], y: p[1] }] }); await mandar('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await dormir(250)
 }
-const abrirSite = async () => { await mandar('Page.navigate', { url: raiz }); for (let i = 0; i < 40; i++) { await dormir(150); if (await js(`!!document.querySelector('main .tela')`).catch(() => false)) return } throw new Error('O site não abriu.') }
+const abrirSite = async () => { await mandar('Page.navigate', { url: raiz }); for (let i = 0; i < 40; i++) { await dormir(174); if (await js(`!!document.querySelector('main .tela')`).catch(() => false)) return } throw new Error('O site não abriu.') }
 const progresso = () => js(`JSON.parse(localStorage.getItem('cordasolta.estudo') ?? '{}')`)
 for (const d of ['Runtime', 'Log', 'Page', 'Network']) await mandar(`${d}.enable`)
 await mandar('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
@@ -56,7 +56,7 @@ const RESPONDER = `(() => {
   else if (tipo === 'caminho') {
     const toque = (l) => q('[data-lugar="' + l + '"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
     if (sei) for (const l of sei.split('  ')) toque(l.replace('ª/', '-'))
-    else for (let i = 0; i < 40 && q('.licao-seguir').disabled; i++) toque('6-' + (q('.alvo').dataset.lugar.split('-')[1]))
+    else for (let i = 0; i < 40 && q('.licao-seguir').disabled; i++) toque(q('.alvo').dataset.lugar)
   }
   else if (tipo === 'teclas') {
     // Os nomes vêm da resposta mostrada no erro; as teclas, das que ficaram marcadas.
@@ -91,7 +91,7 @@ const CABE = `(() => {
 })()`
 const abrirCanto = async () => { await abrirDeNovo(); await js(`document.querySelector('[data-licao="ouvido.tom"]').click()`); await dormir(200); for (let i = 0; i < 90 && !await js(`!!document.querySelector('.licao .exercicio.cantar')`); i++) await js(RESPONDER) }
 /** Redesenha a trilha sem recarregar a página, para o microfone de mentira continuar. */
-const abrirDeNovo = async () => { await js(`document.querySelector('.abas button:nth-child(2)').click(); document.querySelector('.abas button:nth-child(1)').click()`); await dormir(150) }
+const abrirDeNovo = async () => { await js(`document.querySelector('.abas button:nth-child(2)').click(); document.querySelector('.abas button:nth-child(1)').click()`); await dormir(174) }
 const fazer = async (olhar = async () => {}) => { for (let i = 0; i < 160; i++) { await olhar(); if (await js(RESPONDER) === 'fim') return } throw new Error('A lição não acabou.') }
 
 try {
@@ -100,8 +100,10 @@ try {
   if (parte !== 'geral') {
     // Todas as lições do módulo abertas, e cada uma do começo ao fim, na tela mais comum e na menor.
     const ids = await js(`(() => { document.querySelector('[data-curso="${parte.split('-')[0]}"]').click(); document.querySelector('[data-modulo="${parte.split('-')[1]}"]').click(); return [...document.querySelectorAll('.no')].map((b) => b.dataset.licao) })()`)
+    // Cada módulo de baixo com um instrumento: o braço de 6 cordas é mais alto e também tem de caber.
+    if (parte.startsWith('baixo')) await js(`localStorage.setItem('cordasolta.baixo', '${JSON.stringify([{ cordas: 6, afinacao: 'padrao' }, { cordas: 5, afinacao: 'padrao' }, { cordas: 6, afinacao: 'um' }, { cordas: 5, afinacao: 'solta' }][parte.slice(-1) - 1])}')`)
     // Com a prática ligada, para passar também pelos exercícios de tocar.
-    await js(`localStorage.setItem('cordasolta.tenhoInstrumento', '{"violao":true,"teclado":true}')`)
+    await js(`localStorage.setItem('cordasolta.tenhoInstrumento', '{"violao":true,"teclado":true,"baixo":true}')`)
     await js(`localStorage.setItem('cordasolta.estudo', JSON.stringify({ meta: 30, dias: {}, abertas: [], licoes: Object.fromEntries(${JSON.stringify(ids)}.map((k) => [k, { vezes: 1, melhor: 1, nivel: 0, ultima: '2026-01-01' }])) }))`)
     await abrirSite()
     const vistos = new Set()
@@ -120,7 +122,7 @@ try {
     conferir('sem erros no console', !erros.length, erros)
     console.log(falhas ? `${parte}: ${falhas} falha(s)` : `${parte}: ${ids.length} lições certas.`)
   } else {
-    conferir('150 lições em três cursos, com o começo de cada módulo aberto', await js(`(() => { let n = 0; for (const c of ['canto', 'teclado', 'violao']) { document.querySelector('[data-curso="' + c + '"]').click(); for (const m of [2, 3, 4, 1]) { document.querySelector('[data-modulo="' + m + '"]').click(); n += document.querySelectorAll('.no').length; if (document.querySelectorAll('.no:not(:disabled)').length !== 1) return c + m } } return n })()`) === 150)
+    conferir('174 lições em quatro cursos, com o começo de cada módulo aberto', await js(`(() => { let n = 0; for (const c of ['canto', 'teclado', 'baixo', 'violao']) { document.querySelector('[data-curso="' + c + '"]').click(); for (const m of [2, 3, 4, 1]) { document.querySelector('[data-modulo="' + m + '"]').click(); n += document.querySelectorAll('.no').length; if (document.querySelectorAll('.no:not(:disabled)').length !== 1) return c + m } } return n })()`) === 174)
     await foto('inicio')
     await tocar('[data-continuar]')
     conferir('o toque abre a primeira lição', await js(`document.querySelector('.licao header small').textContent`) === 'O que é um som')
@@ -157,7 +159,7 @@ try {
     conferir('as figuras acendem quando soam', acesos.startsWith('0 4 6 0'), acesos)
     await js(`${Q('[data-compasso=ouvir]')}.click()`); conferir('parar apaga tudo', await js(`!${Q('.soando')}`))
     await js(`[...document.querySelectorAll('dialog .compasso .segmentos button')].find((b) => b.textContent === '6/8').click(); ${Q('[data-compasso=exemplo]')}.click(); [...document.querySelectorAll('dialog .compasso .segmentos button')].find((b) => b.textContent === 'Rápido').click(); ${Q('[data-compasso=bater]')}.click()`)
-    await js(`(async () => { let antes = null; for (let i = 0; i < 1500 && !${Q('.bater')}.hidden; i++) { const x = ${Q('.compasso-bloco.soando')}?.dataset.de ?? null; if (x !== null && x !== antes) ${Q('.bater')}.dispatchEvent(new PointerEvent('pointerdown')); antes = x; await new Promise((r) => setTimeout(r, 6)) } })()`)
+    await js(`(async () => { let antes = null; for (let i = 0; i < 1740 && !${Q('.bater')}.hidden; i++) { const x = ${Q('.compasso-bloco.soando')}?.dataset.de ?? null; if (x !== null && x !== antes) ${Q('.bater')}.dispatchEvent(new PointerEvent('pointerdown')); antes = x; await new Promise((r) => setTimeout(r, 6)) } })()`)
     conferir('bater junto no 6/8 é reconhecido', (await diz()).startsWith('Isso!'), await diz()); await foto('compasso-68')
     for (const l of [320, 360]) { await tela(l, 740); await dormir(120); const ruim = await js(`(() => { const q = document.querySelector('dialog'), c = q.querySelector('.quadro-corpo'), r = []; if (c.scrollWidth > c.clientWidth + 1 || q.scrollWidth > q.clientWidth + 1) r.push('passa da largura'); for (const b of q.querySelectorAll('.compasso button:not([hidden])')) { const x = b.getBoundingClientRect(); if (x.height < 44 || x.width < 34 || b.scrollWidth > b.clientWidth + 1) r.push(b.textContent + ' ' + Math.round(x.width) + '×' + Math.round(x.height)) } return r })()`); conferir(`o compasso cabe em ${l}`, !ruim.length, ruim) }
     await foto('compasso-360'); await js(`document.querySelector('dialog .compasso-figuras').scrollIntoView()`); await foto('compasso-figuras')
@@ -180,7 +182,7 @@ try {
     await js('history.back()'); await dormir(300); await tocar('dialog .principal'); await dormir(300)
 
     // Sem instrumento, a aula não pede para tocar; quem tem, liga
-    const tipos = async () => { const v = new Set(); await js(`document.querySelector('[data-licao="sons.cordas"]').click()`); await dormir(150); for (let i = 0; i < 160; i++) { v.add(await js(`document.querySelector('.licao .exercicio')?.classList[1] ?? ''`)); if (await js(RESPONDER) === 'fim') break } await js(`document.querySelector('.licao-seguir').click()`); await dormir(300); return v }
+    const tipos = async () => { const v = new Set(); await js(`document.querySelector('[data-licao="sons.cordas"]').click()`); await dormir(174); for (let i = 0; i < 160; i++) { v.add(await js(`document.querySelector('.licao .exercicio')?.classList[1] ?? ''`)); if (await js(RESPONDER) === 'fim') break } await js(`document.querySelector('.licao-seguir').click()`); await dormir(300); return v }
     conferir('sem instrumento, nada pede para tocar', !(await tipos()).has('tocar'))
     await tocar('.praticar input'); await foto('praticar')
     conferir('ligar a prática acrescenta os exercícios', (await tipos()).has('tocar'))
@@ -209,7 +211,7 @@ try {
     const semVoz = await js(`document.querySelector('.licao-estado').textContent`)
     await js('__voz(62)'); await dormir(700)
     conferir('enquanto a referência toca, não escuta', semVoz === 'Ouça…' && await js(`document.querySelector('.licao-estado').textContent`) === 'Ouça…', semVoz)
-    for (let i = 0; i < 40 && await js(`document.querySelector('.licao-estado').textContent`) === 'Ouça…'; i++) await dormir(150)
+    for (let i = 0; i < 40 && await js(`document.querySelector('.licao-estado').textContent`) === 'Ouça…'; i++) await dormir(174)
     await js('__voz(51)'); await dormir(500); const baixo = await js(`document.querySelector('.licao-estado').textContent`)
     await js('__voz(54)'); await dormir(500); const alto = await js(`document.querySelector('.licao-estado').textContent`); await foto('canto-ouvindo')
     conferir('diz para subir ou descer', baixo === 'Suba um pouco.' && alto === 'Desça um pouco.' && !await js(`document.querySelector('.licao-rodape').dataset.estado`), [baixo, alto])
@@ -229,6 +231,27 @@ try {
     await js(`localStorage.setItem('cordasolta.novidadeVista', '"sumiu"')`); await abrirSite()
     await tocar('.abas button:nth-child(3)'); conferir('abrir a aba limpa o aviso e marca as novas', await selo() === '' && await js(`document.querySelectorAll('.novidades .nova').length`) === quantas)
 
+    // Baixo: cordas, afinação e afinador
+    await tocar('.abas button:nth-child(1)'); await tocar('[data-curso="baixo"]'); await foto('curso-baixo')
+    await js(`(() => { navigator.mediaDevices.getUserMedia = async () => { const ctx = new AudioContext(), s = ctx.createMediaStreamDestination(), g = ctx.createGain(); g.gain.value = .3; g.connect(s); window.__graves = [1, 2, 3, 4].map((h) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = 30.868 * h; v.gain.value = [.3, .5, .35, .2][h - 1]; o.connect(v).connect(g); o.start(); return o }); window.__trilhas = s.stream.getTracks(); return s.stream } })()`)
+    await tocar('[data-meu-baixo]')
+    const cordas = () => js(`[...document.querySelectorAll('dialog .baixo-cordas strong')].map((x) => x.textContent).join(' ')`), afinar = (v) => js(`(() => { const s = document.querySelector('dialog .baixo-ajuste select'); s.value = '${v}'; s.dispatchEvent(new Event('change')) })()`)
+    conferir('no site, o baixo começa com 4 cordas', await cordas() === 'Sol Ré Lá Mi', await cordas())
+    await js(`document.querySelector('dialog [data-cordas="5"]').click()`); conferir('5 cordas: Si na mais grossa', await cordas() === 'Sol Ré Lá Mi Si', await cordas()); await foto('meu-baixo')
+    await js(`document.querySelector('dialog [data-afinar]').click()`); await dormir(1500)
+    const ouviu = await js(`document.querySelector('dialog .baixo-afinar').textContent`); conferir('o afinador ouve o Si grave', /Si.*5ª corda: afinada/.test(ouviu), ouviu)
+    await js(`__graves.forEach((o, i) => { o.frequency.value = 40 * (i + 1) })`); await dormir(1500); const outra = await js(`document.querySelector('dialog .baixo-afinar').textContent`); conferir('e diz para apertar o Mi que está baixo', /Mi.*4ª corda: grave demais, aperte/.test(outra), outra)
+    await js(`document.querySelector('dialog .baixo-afinar').scrollIntoView()`); await foto('meu-baixo-afinador')
+    for (const l of [320, 360]) { await tela(l, 740); await dormir(120); const ruim = await js(`(() => { const c = document.querySelector('dialog .quadro-corpo'), r = []; if (c.scrollWidth > c.clientWidth + 1) r.push('passa da largura'); for (const b of c.querySelectorAll('.baixo-cordas strong')) if (b.offsetHeight > 30) r.push('nome quebrado: ' + b.textContent); for (const b of c.querySelectorAll('button:not([hidden]), select')) { const x = b.getBoundingClientRect(); if (x.width && (x.height < 44 || x.width < 44)) r.push(b.textContent + ' ' + Math.round(x.width) + '×' + Math.round(x.height)) } return r })()`); conferir(`Meu baixo cabe em ${l}`, !ruim.length, ruim) }
+    await afinar('um'); conferir('1 tom abaixo desce todas', await cordas() === 'Fá Dó Sol Ré Lá', await cordas())
+    await afinar('padrao'); await js(`document.querySelector('dialog .baixo-cordas li:last-child button').click()`); conferir('uma corda pode mudar sozinha', await cordas() === 'Sol Ré Lá Mi Si bemol' && await js(`document.querySelector('dialog .baixo-ajuste select').value`) === 'livre', await cordas())
+    await afinar('padrao'); await js(`document.querySelector('dialog').close()`); await dormir(300)
+    conferir('fechar solta o microfone e o curso mostra a escolha', await js(`__trilhas.every((t) => t.readyState === 'ended') && document.querySelector('.meu-baixo').textContent.includes('5 cordas: Sol, Ré, Lá, Mi, Si')`), await js(`document.querySelector('.meu-baixo').textContent`))
+    await js(`document.querySelector('[data-licao="bxinicio.papel"]').click()`); await dormir(200); await foto('baixo-aula'); await js('history.back()'); await dormir(300); if (await js(`!!document.querySelector('dialog')`)) await tocar('dialog .principal'); await dormir(300)
+    await tocar('.abas button:nth-child(2)'); await js(`localStorage.removeItem('cordasolta.consulta')`); await abrirSite(); await tocar('.abas button:nth-child(2)'); await js(`[...document.querySelectorAll('.consulta button')].find((b) => b.textContent === 'Escala').click()`); await dormir(150)
+    conferir('a consulta abre no baixo de 5 cordas', await js(`document.querySelector('.consulta svg.braco').querySelectorAll('.corda').length`) === 5 && await js(`!!document.querySelector('.como-tocar')`)); await foto('consulta-baixo')
+    await js(`[...document.querySelectorAll('.consulta button')].find((b) => b.textContent === 'Guitarra').click(); [...document.querySelectorAll('.consulta button')].find((b) => b.textContent === 'Acorde').click()`); await tocar('.abas button:nth-child(1)'); await tocar('[data-curso="violao"]')
+
     // Outras abas, temas e larguras
     await tocar('.abas button:nth-child(2)'); await foto('acordes')
     await js(`[...document.querySelectorAll('.consulta button')].find((b) => b.textContent === 'Escala').click()`); await dormir(100)
@@ -236,7 +259,7 @@ try {
     conferir('mostra como tocar a escala, com dedos, tablatura e riffs', await js(`document.querySelectorAll('.como-quadro .marca').length`) === 12 && await js(`document.querySelectorAll('.riff svg.tab').length`) === 4)
     const vistas = await js(`(async () => { document.querySelector('[data-subir]').click(); const v = []; for (let i = 0; i < 260; i++) { const m = document.querySelector('.como-quadro .marca.soando')?.dataset.nota, t = document.querySelector('.como-quadro .casa-tab.soando')?.textContent; if (m && m !== v.at(-1)?.[0]) { const x = document.querySelector('.como-quadro .marca.soando circle').getBoundingClientRect(); v.push([m, t, x.left >= 0 && x.right <= innerWidth]) } await new Promise((r) => setTimeout(r, 20)) } return v })()`)
     conferir('as notas acendem na ordem, no braço e na tablatura', vistas.map((v) => v[0]).join(' ').startsWith('6-5 6-8 5-5 5-7 4-5') && vistas.every(([m, t, dentro]) => m.split('-')[1] === t && dentro), vistas)
-    for (const l of [320, 360]) { await tela(l, 740); await dormir(150); conferir(`como tocar cabe em ${l}`, await js(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.como-tocar button, .como-tocar select')].every((b) => b.getBoundingClientRect().height >= 44)`)) }
+    for (const l of [320, 360]) { await tela(l, 740); await dormir(174); conferir(`como tocar cabe em ${l}`, await js(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.como-tocar button, .como-tocar select')].every((b) => b.getBoundingClientRect().height >= 44)`)) }
     await js(`document.querySelector('.como-tocar').scrollIntoView()`); await foto('como-tocar'); await js(`document.querySelector('.riff').scrollIntoView()`); await foto('riffs')
     await tocar('.abas button:nth-child(4)'); await foto('ajustes')
     await js(`[...document.querySelectorAll('.ajustes button')].find((b) => b.textContent === 'Escuro').click()`); await tocar('.abas button:nth-child(1)'); await foto('escuro')

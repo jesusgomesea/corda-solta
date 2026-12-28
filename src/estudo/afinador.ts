@@ -6,6 +6,9 @@ export const CORDAS = [
   { nome: 'Sol', numero: 3, midi: 55 }, { nome: 'Si', numero: 2, midi: 59 }, { nome: 'Mi', numero: 1, midi: 64 }
 ]
 
+/** As cordas de outro instrumento, da 1ª à mais grossa, na ordem em que o afinador mostra. */
+export const cordasDe = (soltas: number[]) => soltas.map((midi, i) => ({ nome: NOMES[((midi % 12) + 12) % 12], numero: i + 1, midi })).reverse()
+
 export interface Nota { nome: string; midi: number; /** Centésimos de semitom: negativo é grave demais. */ cents: number }
 export function notaDe(frequencia: number, la = 440): Nota {
   const m = 69 + 12 * Math.log2(frequencia / la)
@@ -13,9 +16,9 @@ export function notaDe(frequencia: number, la = 440): Nota {
   return { nome: NOMES[((midi % 12) + 12) % 12], midi, cents: (m - midi) * 100 }
 }
 /** Corda solta mais próxima, até três semitons de distância. */
-export function cordaDe(n: Nota) {
+export function cordaDe(n: Nota, cordas = CORDAS) {
   const altura = n.midi + n.cents / 100
-  const c = CORDAS.reduce((a, b) => (Math.abs(b.midi - altura) < Math.abs(a.midi - altura) ? b : a))
+  const c = cordas.reduce((a, b) => (Math.abs(b.midi - altura) < Math.abs(a.midi - altura) ? b : a))
   return Math.abs(c.midi - altura) <= 3 ? { ...c, cents: (altura - c.midi) * 100 } : null
 }
 
@@ -24,7 +27,7 @@ export function acharFrequencia(x: ArrayLike<number>, taxa: number): number | nu
   let energia = 0
   for (let i = 0; i < x.length; i++) energia += x[i] * x[i]
   if (Math.sqrt(energia / x.length) < 0.001) return null
-  const menor = Math.floor(taxa / 1300), maior = Math.min(Math.floor(taxa / 35), x.length >> 1)
+  const menor = Math.floor(taxa / 1300), maior = Math.min(Math.floor(taxa / 24), x.length >> 1)
   const n = x.length - maior
   const r = new Float64Array(maior + 1)
   let a = 0, b = 0

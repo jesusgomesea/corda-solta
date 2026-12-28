@@ -4,6 +4,7 @@ import { abrirQuadro } from '../dialogo'
 import { el, lerGuardado, guardar } from '../dom'
 import { alguns, comInstrumento, embaralhar, sorteDe } from '../estudo/exercicios'
 import * as P from '../estudo/progresso'
+import { botaoMeuBaixo, carregarBaixo } from '../estudo/meuBaixo'
 import { abrirCompasso } from '../estudo/testarCompasso'
 import { CURSOS, aulaDa, exerciciosDa, licaoDe, type IdCurso, type Unidade } from '../estudo/trilha'
 import { icone } from '../icones'
@@ -19,6 +20,7 @@ export const lerProgresso = (): P.Progresso => ({ ...P.NOVO, ...lerGuardado<Part
 export function telaCaminho(ap: Aparelho) {
   const elemento = el('div', { className: 'tela trilha' })
   let p = lerProgresso()
+  carregarBaixo({ cordas: 4, afinacao: 'padrao' })
   let curso = CURSOS.find((c) => c.id === lerGuardado<IdCurso>('curso', 'violao')) ?? CURSOS[0]
   /** Que instrumentos a pessoa tem à mão. O normal é nenhum: a aula não depende disso. */
   let tenho = lerGuardado<Partial<Record<IdCurso, boolean>>>('tenhoInstrumento', {})
@@ -40,7 +42,7 @@ export function telaCaminho(ap: Aparelho) {
     const novato = !Object.keys(p.licoes).length && !p.abertas.length, comecou = doCurso.some((l) => P.feita(p, l.id))
     const m = curso.modulos.find((x) => x.n === (modulos[curso.id] ?? moduloDa(prox?.id))) ?? curso.modulos[0]
     elemento.replaceChildren(
-      novato ? el('header', { className: 'abertura' }, el('h1', {}, 'Aprenda música, uma lição curta por vez'), el('p', {}, 'Violão, guitarra, teclado e canto. De graça, sem cadastro e sem precisar de instrumento.')) : painel(r, agora),
+      novato ? el('header', { className: 'abertura' }, el('h1', {}, 'Aprenda música, uma lição curta por vez'), el('p', {}, 'Violão, guitarra, baixo, teclado e canto. De graça, sem cadastro e sem precisar de instrumento.')) : painel(r, agora),
       el('div', { className: 'segmentos cursos', role: 'group', 'aria-label': 'Curso' }, ...CURSOS.map((c) => el('button', { 'aria-pressed': String(c === curso), 'data-curso': c.id, onclick: () => { curso = c; guardar('curso', c.id); atualizar() } }, c.nome))),
       el('div', { className: 'acoes' },
         prox && el('button', { className: 'principal', 'data-continuar': true, onclick: () => { escolherModulo(moduloDa(prox.id)); comecar(prox.id) } }, comecou ? `Continuar: ${licaoDe(prox.id)!.titulo}` : 'Começar do zero'),
@@ -49,7 +51,7 @@ export function telaCaminho(ap: Aparelho) {
         const l = us.filter((u) => u.modulo === x.n).flatMap((u) => u.licoes), n = l.filter((y) => P.feita(p, y.id)).length
         return el('button', { 'aria-current': String(x.n === m.n), 'data-modulo': x.n, onclick: () => { escolherModulo(x.n); atualizar() } }, el('small', {}, 'Módulo'), el('strong', {}, String(x.n)), el('span', { className: 'fio', role: 'img', 'aria-label': `${n} de ${l.length} lições feitas` }, el('i', { style: `width:${(n / l.length) * 100}%` })))
       })),
-      el('header', { className: 'modulo' }, el('h2', {}, m.titulo), el('p', {}, m.resumo), !comecou && m.n > 1 && el('p', { className: 'nota' }, 'Este módulo está aberto, mas supõe o que vem nos anteriores.')),
+      el('header', { className: 'modulo' }, el('h2', {}, m.titulo), el('p', {}, m.resumo), curso.ajuste && botaoMeuBaixo({ sons: ap.sons, ouvido: ap.mic, mudou: atualizar }), !comecou && m.n > 1 && el('p', { className: 'nota' }, 'Este módulo está aberto, mas supõe o que vem nos anteriores.')),
       ...unidades(m.n, agora),
       ...(curso.pratica ? [praticar(curso.pratica)] : []))
   }

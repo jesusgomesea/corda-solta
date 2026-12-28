@@ -1,7 +1,7 @@
 // Braço, acorde, pauta, batida e cifras, em SVG e HTML.
 import { el } from '../dom'
 import type { Figura, Marca, MarcaTecla } from './exercicios'
-import { ehPreta, nomeDoMidi, type Forma, type Lugar } from './musica'
+import { SOLTAS, ehPreta, nomeDoMidi, type Forma, type Lugar } from './musica'
 
 type Atributos = Record<string, string | number | undefined>
 function svg(tag: string, a: Atributos = {}, ...filhos: (Node | string)[]): SVGElement {
@@ -14,20 +14,20 @@ const BOLINHAS = [3, 5, 7, 9, 12]
 
 /** O braço deitado, com a 1ª corda em cima, como na tablatura. Na tela estreita ele rola para o lado, já parado onde interessa.
     Com `corda`, só ela vale: a casa inteira vira alvo, para o dedo não precisar acertar uma linha fina. */
-export function braco(o: { marcas: Marca[]; de?: number; ate?: number; corda?: number; aoClicar?: (l: Lugar) => void }): HTMLElement {
+export function braco(o: { marcas: Marca[]; de?: number; ate?: number; corda?: number; soltas?: number[]; aoClicar?: (l: Lugar) => void }): HTMLElement {
   const de = o.de ?? 0, ate = o.ate ?? 12
-  const casas = ate - de + (de === 0 ? 0 : 1)
-  const C = 58, L = o.aoClicar && !o.corda ? 46 : 32, X = 52, Y = 20 // com as seis cordas valendo, cada uma precisa caber no dedo
-  const larg = X + casas * C + 12, alt = Y + 5 * L + 40
+  const casas = ate - de + (de === 0 ? 0 : 1), n = (o.soltas ?? SOLTAS).length
+  const C = 58, L = o.aoClicar && !o.corda ? 46 : 32, X = 52, Y = 20 // com todas as cordas valendo, cada uma precisa caber no dedo
+  const larg = X + casas * C + 12, alt = Y + (n - 1) * L + 40
   /** Centro da casa. A solta fica antes do capo. */
   const x = (casa: number) => (casa === 0 ? X - 26 : X + (casa - Math.max(1, de)) * C + C / 2)
   const y = (corda: number) => Y + (corda - 1) * L
   const g = svg('svg', { class: 'braco', style: `--largura:${larg}px`, viewBox: `0 0 ${larg} ${alt}`, role: 'group', 'aria-label': o.marcas.length ? `Braço: ${o.marcas.slice(0, 12).map((m) => `${m.corda}ª corda, ${m.casa ? `casa ${m.casa}` : 'solta'}`).join('; ')}` : 'Braço do instrumento' })
-  for (let i = 0; i <= casas; i++) g.append(svg('line', { class: i === 0 && de === 0 ? 'capo' : 'traste', x1: X + i * C, x2: X + i * C, y1: Y, y2: Y + 5 * L }))
-  for (const b of BOLINHAS) if (b >= Math.max(1, de) && b <= ate) { g.append(svg('text', { class: 'numero', x: x(b), y: alt - 8 }, String(b))); for (const dy of b === 12 ? [1.5, 3.5] : [2.5]) g.append(svg('circle', { class: 'bolinha', cx: x(b), cy: Y + dy * L, r: 5 })) }
-  for (let c = 1; c <= 6; c++) g.append(svg('line', { class: `corda${o.corda && o.corda !== c ? ' longe' : ''}`, x1: X, x2: X + casas * C, y1: y(c), y2: y(c), 'stroke-width': (o.corda === c ? 2.5 : 0.8) + c * 0.32 }))
+  for (let i = 0; i <= casas; i++) g.append(svg('line', { class: i === 0 && de === 0 ? 'capo' : 'traste', x1: X + i * C, x2: X + i * C, y1: Y, y2: Y + (n - 1) * L }))
+  for (const b of BOLINHAS) if (b >= Math.max(1, de) && b <= ate) { g.append(svg('text', { class: 'numero', x: x(b), y: alt - 8 }, String(b))); for (const dy of b === 12 ? [n / 2 - 1.5, n / 2 + 0.5] : [n / 2 - 0.5]) g.append(svg('circle', { class: 'bolinha', cx: x(b), cy: Y + dy * L, r: 5 })) }
+  for (let c = 1; c <= n; c++) g.append(svg('line', { class: `corda${o.corda && o.corda !== c ? ' longe' : ''}`, x1: X, x2: X + casas * C, y1: y(c), y2: y(c), 'stroke-width': (o.corda === c ? 2.5 : 0.8) + c * (o.soltas ? 0.6 : 0.32) }))
   for (const m of o.marcas) g.append(svg('g', { class: `marca${m.forte ? ' forte' : ''}`, 'data-nota': `${m.corda}-${m.casa}` }, svg('circle', { cx: x(m.casa), cy: y(m.corda), r: 14 }), svg('text', { x: x(m.casa), y: y(m.corda) + 4.5, class: (m.texto?.length ?? 0) > 3 ? 'pequeno' : '' }, m.texto ?? '')))
-  if (o.aoClicar) for (const corda of o.corda ? [o.corda] : [1, 2, 3, 4, 5, 6]) for (let casa = de; casa <= ate; casa++) {
+  if (o.aoClicar) for (const corda of o.corda ? [o.corda] : Array.from({ length: n }, (_, i) => i + 1)) for (let casa = de; casa <= ate; casa++) {
     const alvo = svg('rect', { class: 'alvo', x: casa === 0 ? 2 : x(casa) - C / 2, y: o.corda ? 0 : y(corda) - L / 2, width: casa === 0 ? X - 4 : C, height: o.corda ? alt : L, 'data-lugar': `${corda}-${casa}`, role: 'button', tabindex: 0, 'aria-label': `${corda}ª corda, ${casa ? `casa ${casa}` : 'solta'}` })
     alvo.addEventListener('click', () => o.aoClicar!({ corda, casa }))
     alvo.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.stopPropagation(); o.aoClicar!({ corda, casa }) } })
@@ -116,7 +116,7 @@ export function batida(toques: string, contagem: string[]): HTMLElement {
 export function desenhar(f: Figura): Node {
   switch (f.tipo) {
     case 'braco': return braco(f)
-    case 'tab': return tablatura(f.passos)
+    case 'tab': return tablatura(f.passos, f.soltas)
     case 'acorde': return acorde(f.forma, { nome: f.nome })
     case 'pauta': return pauta(f.passo, f.clave)
     case 'teclas': return teclas(f)
@@ -126,10 +126,11 @@ export function desenhar(f: Figura): Node {
 }
 
 /** Tablatura: a 1ª corda em cima, uma coluna por nota. Silêncio é uma coluna vazia. */
-export function tablatura(passos: (Lugar | null)[]): HTMLElement {
+export function tablatura(passos: (Lugar | null)[], soltas?: number[]): HTMLElement {
+  const nomes = soltas ? soltas.map((m) => nomeDoMidi(m, true)) : [...'eBGDAE'], n = nomes.length
   const C = 34, L = 20, X = 30, Y = 16, larg = X + passos.length * C + 10
-  const g = svg('svg', { class: 'tab', 'data-colunas': passos.length, style: `--largura:${larg}px`, viewBox: `0 0 ${larg} ${Y + 5 * L + 16}`, role: 'img', 'aria-label': `Tablatura: ${passos.map((p) => (p ? `${p.corda}ª corda ${p.casa ? `casa ${p.casa}` : 'solta'}` : 'silêncio')).join(', ')}` })
-  for (let c = 1; c <= 6; c++) g.append(svg('line', { class: 'corda', x1: X - 8, x2: larg - 4, y1: Y + (c - 1) * L, y2: Y + (c - 1) * L, 'stroke-width': 1 }), svg('text', { class: 'numero', x: 9, y: Y + (c - 1) * L + 5 }, 'eBGDAE'[c - 1]))
+  const g = svg('svg', { class: 'tab', 'data-colunas': passos.length, style: `--largura:${larg}px`, viewBox: `0 0 ${larg} ${Y + (n - 1) * L + 16}`, role: 'img', 'aria-label': `Tablatura: ${passos.map((p) => (p ? `${p.corda}ª corda ${p.casa ? `casa ${p.casa}` : 'solta'}` : 'silêncio')).join(', ')}` })
+  for (let c = 1; c <= n; c++) g.append(svg('line', { class: 'corda', x1: X - 8, x2: larg - 4, y1: Y + (c - 1) * L, y2: Y + (c - 1) * L, 'stroke-width': 1 }), svg('text', { class: 'numero', x: 9, y: Y + (c - 1) * L + 5 }, nomes[c - 1]))
   passos.forEach((p, i) => {
     if (!p) return
     const x = X + i * C + C / 2 - 4, y = Y + (p.corda - 1) * L

@@ -121,15 +121,21 @@ export function inversao(cifra: string, qual: number, base = 60): number[] {
 }
 
 // ---------- braço
-/** Corda solta, da 1ª (fina) à 6ª (grossa). */
+/** Corda solta da guitarra, da 1ª (fina) à 6ª (grossa). O baixo passa as dele em `soltas`. */
 export const SOLTAS = [64, 59, 55, 50, 45, 40]
-export const midiEm = (corda: number, casa: number) => SOLTAS[corda - 1] + casa
-export const nomeEm = (corda: number, casa: number, bemol = false) => (bemol ? BEMOIS : SUSTENIDOS)[mod12(midiEm(corda, casa))]
+export const midiEm = (corda: number, casa: number, soltas = SOLTAS) => soltas[corda - 1] + casa
+export const nomeEm = (corda: number, casa: number, bemol = false, soltas = SOLTAS) => (bemol ? BEMOIS : SUSTENIDOS)[mod12(midiEm(corda, casa, soltas))]
 export interface Lugar { corda: number; casa: number }
-export function lugaresDe(classe: Classe, ate = 12): Lugar[] {
+export function lugaresDe(classe: Classe, ate = 12, soltas = SOLTAS): Lugar[] {
   const l: Lugar[] = []
-  for (let corda = 6; corda >= 1; corda--) for (let casa = 0; casa <= ate; casa++) if (mod12(midiEm(corda, casa)) === classe) l.push({ corda, casa })
+  for (let corda = soltas.length; corda >= 1; corda--) for (let casa = 0; casa <= ate; casa++) if (mod12(midiEm(corda, casa, soltas)) === classe) l.push({ corda, casa })
   return l
+}
+/** Caminho pela corda, nota por nota, até a casa: é a conta que a aula ensina. */
+export function andar(corda: number, casa: number, soltas = SOLTAS): string {
+  const l: string[] = []
+  for (let c = 0; c <= casa; c++) { const x = nomeEm(corda, c, c === 0, soltas); if (x.length === 1 || c === casa || c === 0) l.push(`${porExtenso(x)} ${c ? `na ${c}` : 'solta'}`) }
+  return `Ande pela ${corda}ª corda: ${l.join(', ')}.`
 }
 
 /** Casa em cada corda, da 6ª para a 1ª. -1 é corda que não soa. */

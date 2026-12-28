@@ -1,6 +1,6 @@
 {
   "name": "corda-solta-site",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Aprenda violão, guitarra, teclado e canto em lições curtas, no celular",
   "private": true,
   "type": "module",

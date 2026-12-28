@@ -11,12 +11,7 @@ const ehCifra = (t: string) => { try { M.lerCifra(t); return true } catch { retu
 const notas = (c: string) => M.notasDoAcorde(c).join(', ')
 const raiz = (c: string) => c.replace(/^([A-G][♯♭]?).*$/, '$1')
 
-/** Caminho pela corda, nota por nota, até a casa: é a conta que a aula ensina. */
-function caminho(corda: number, casa: number): string {
-  const l: string[] = []
-  for (let c = 0; c <= casa; c++) { const x = M.nomeEm(corda, c); if (x.length === 1 || c === casa) l.push(`${nome(x)} ${c ? `na ${c}` : 'solta'}`) }
-  return `Ande pela ${corda}ª corda: ${l.join(', ')}.`
-}
+const caminho = M.andar
 const quinta = (de: string) => `Conte cinco notas a partir de ${nome(de)}: ${['1', '2', '3', '4', '5'].map((g) => M.grauDe(de, g)).join(', ')}. Com a sétima, ${M.grauDe(de, '5')}7.`
 const familia = (tom: string, setimas = false) => (setimas ? M.campoComSetima(tom) : M.campo(tom)).map((c, i) => `${M.GRAUS[i].replace(/[m°]/, '')} ${c}`).join(', ')
 const REGRAS: [RegExp, (m: RegExpExecArray, e: Exercicio) => string][] = [
@@ -59,7 +54,7 @@ const REGRAS: [RegExp, (m: RegExpExecArray, e: Exercicio) => string][] = [
   [/^Que nota está escrita/, () => 'Ache a linha da clave e conte dali, um passo para cada linha ou espaço.'],
   [/^Que nota é esta/, (_, e) => {
     const f = e.figura
-    if (f?.tipo === 'braco') return caminho(f.marcas[0].corda, f.marcas[0].casa)
+    if (f?.tipo === 'braco') return caminho(f.marcas[0].corda, f.marcas[0].casa, f.soltas)
     if (f?.tipo !== 'teclas') return ''
     const m = f.marcas[0].midi
     if (M.ehPreta(m)) return `Ela fica entre ${nome(M.nomeDoMidi(m - 1))} e ${nome(M.nomeDoMidi(m + 1))}: é ${M.nomeDoMidi(m)}, ou ${M.nomeDoMidi(m, true)}.`
@@ -75,7 +70,7 @@ export function porqueDa(e: Exercicio, licao: string): string {
   for (const [r, f] of REGRAS) { const m = r.exec(e.pergunta); if (m) { const t = f(m, e); if (t) return t } }
   if (e.tipo === 'pares') return ''
   if (e.tipo === 'desenhar') return `Leia da 6ª para a 1ª corda: ${e.forma.map((c) => (c < 0 ? 'não toca' : c ? `casa ${c}` : 'solta')).join(', ')}.`
-  if (e.tipo === 'braco') return caminho(e.certos[0].corda, e.certos[0].casa)
+  if (e.tipo === 'braco') return caminho(e.certos[0].corda, e.certos[0].casa, e.soltas)
   if (e.tipo === 'teclas') return `As teclas são ${lista((e.modo === 'uma' ? [e.certos[0]] : e.certos).map((m) => nome(nomeNoExercicio(e, m))))}.`
   return ''
 }
@@ -96,10 +91,10 @@ export function oQueErrou(e: Exercicio, resposta: unknown): string {
     const sobra = r.find((x) => !e.certa.includes(x))
     return `${i === 0 ? 'Logo no começo' : `Até "${r[i - 1]}" estava certo. Depois`}, você pôs "${r[i]}", e ali vem "${e.certa[i]}".${sobra && sobra !== r[i] ? ` E "${sobra}" não faz parte da resposta.` : ''}`
   }
-  if (e.tipo === 'braco') { const l = resposta as M.Lugar; return `Você marcou a ${l.corda}ª corda, ${l.casa ? `casa ${l.casa}` : 'solta'}, que é ${nome(M.nomeEm(l.corda, l.casa))}.` }
+  if (e.tipo === 'braco') { const l = resposta as M.Lugar; return `Você marcou a ${l.corda}ª corda, ${l.casa ? `casa ${l.casa}` : 'solta'}, que é ${nome(M.nomeEm(l.corda, l.casa, false, e.soltas))}.` }
   if (e.tipo === 'desenhar') return erroNoDesenho(e, resposta as M.Forma)
   if (e.tipo === 'teclas') return erroNasTeclas(e, resposta as number[])
-  if (e.tipo === 'caminho') { const l = resposta as M.Lugar[], i = l.findIndex((x, k) => x.corda !== e.certos[k].corda || x.casa !== e.certos[k].casa), diz2 = (x: M.Lugar) => `${x.corda}ª corda, ${x.casa ? `casa ${x.casa}` : 'solta'}`; return i < 0 ? '' : `${i ? `As ${i} primeiras estavam certas. A` : 'Já na primeira: a'} ${i + 1}ª nota era na ${diz2(e.certos[i])}, e você tocou na ${diz2(l[i])}${M.midiEm(l[i].corda, l[i].casa) === M.midiEm(e.certos[i].corda, e.certos[i].casa) ? '. A nota é a mesma, mas longe da mão' : ''}.` }
+  if (e.tipo === 'caminho') { const l = resposta as M.Lugar[], i = l.findIndex((x, k) => x.corda !== e.certos[k].corda || x.casa !== e.certos[k].casa), diz2 = (x: M.Lugar) => `${x.corda}ª corda, ${x.casa ? `casa ${x.casa}` : 'solta'}`; return i < 0 ? '' : `${i ? `As ${i} primeiras estavam certas. A` : 'Já na primeira: a'} ${i + 1}ª nota era na ${diz2(e.certos[i])}, e você tocou na ${diz2(l[i])}${M.midiEm(l[i].corda, l[i].casa, e.soltas) === M.midiEm(e.certos[i].corda, e.certos[i].casa, e.soltas) ? '. A nota é a mesma, mas longe da mão' : ''}.` }
   if (e.tipo === 'pares') { const l = resposta as [string, string, string][]; return l.length ? `Você ligou ${lista(l.slice(0, 3).map(([a, b]) => `"${a}" com "${b}"`))}. O certo: ${lista(l.slice(0, 3).map(([a, , c]) => `"${a}" é "${c}"`))}.` : '' }
   return ''
 }
