@@ -1,7 +1,21 @@
 // Monta o site em publico/, ou os testes. Uso: node ferramentas/compilar.mjs [testes]
-import { build } from 'esbuild'
+import { build, transform } from 'esbuild'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+
+/** Mensagens dos commits, para a aba Novidades. Quem hospeda às vezes baixa só o último: aí busca o resto. */
+function novidades() {
+  const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  try {
+    if (git('rev-parse', '--is-shallow-repository').trim() === 'true') try { git('fetch', '--unshallow') } catch { console.warn('Histórico incompleto: a aba Novidades pode ficar curta.') }
+    return lerCommits(git('log', '--no-merges', '-100', `--format=${FORMATO}`))
+  } catch { console.warn('Sem o Git, a aba Novidades fica vazia.'); return [] }
+}
+
+// O mesmo módulo que o site usa, traduzido na hora: nem todo Node lê TypeScript.
+const { code } = await transform(await readFile('src/novidades.ts', 'utf8'), { loader: 'ts' })
+const { FORMATO, lerCommits } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
 
 const comum = { bundle: true, target: 'es2022', charset: 'utf8', logLevel: 'warning' }
 if (process.argv[2] === 'testes') {
@@ -12,7 +26,7 @@ if (process.argv[2] === 'testes') {
   await rm('publico', { recursive: true, force: true })
   await mkdir('publico')
   const { version } = JSON.parse(await readFile('package.json', 'utf8'))
-  const feito = await build({ ...comum, define: { VERSAO: JSON.stringify(version) }, format: 'iife', minify: true, write: false, outdir: 'm', entryPoints: { app: 'src/app.ts', estilo: 'src/estilo.css' }, external: ['*.woff2'] })
+  const feito = await build({ ...comum, define: { VERSAO: JSON.stringify(version), NOVIDADES: JSON.stringify(novidades()) }, format: 'iife', minify: true, write: false, outdir: 'm', entryPoints: { app: 'src/app.ts', estilo: 'src/estilo.css' }, external: ['*.woff2'] })
   // O nome muda quando o conteúdo muda: ninguém fica preso em um arquivo velho guardado pelo navegador.
   const nomes = {}
   for (const [nome, ext] of [['app', 'js'], ['estilo', 'css']]) {

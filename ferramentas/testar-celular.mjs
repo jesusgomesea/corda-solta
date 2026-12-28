@@ -190,14 +190,25 @@ try {
     await js('history.back()'); await dormir(300); if (await js(`!!document.querySelector('dialog')`)) await tocar('dialog .principal'); await dormir(300)
     await tocar('[data-curso="violao"]')
 
+    // Novidades
+    const selo = () => js(`(() => { const s = document.querySelector('.selo'); return s.hidden ? '' : s.textContent })()`)
+    conferir('quem chega agora não vê aviso atrasado', await selo() === '')
+    await tocar('.abas button:nth-child(3)'); const quantas = await js(`document.querySelectorAll('.novidades article').length`); await foto('novidades')
+    conferir('a aba mostra os commits, sem assinatura nem e-mail', quantas >= 4 && !await js(`/Co-Authored|@/.test(document.querySelector('.novidades').textContent)`), quantas)
+    await js(`(() => { const c = document.querySelectorAll('.novidades article'); localStorage.setItem('cordasolta.novidadeVista', '"sumiu"') })()`); await abrirSite()
+    conferir('quem ficou sem ver recebe o número no sino', await selo() === String(quantas), await selo()); await foto('sino')
+    await js(`localStorage.removeItem('cordasolta.novidadeVista')`); await abrirSite(); conferir('quem já estudava é avisado da aba nova', await selo() === '1', await selo())
+    await js(`localStorage.setItem('cordasolta.novidadeVista', '"sumiu"')`); await abrirSite()
+    await tocar('.abas button:nth-child(3)'); conferir('abrir a aba limpa o aviso e marca as novas', await selo() === '' && await js(`document.querySelectorAll('.novidades .nova').length`) === quantas)
+
     // Outras abas, temas e larguras
     await tocar('.abas button:nth-child(2)'); await foto('acordes')
-    await tocar('.abas button:nth-child(3)'); await foto('ajustes')
+    await tocar('.abas button:nth-child(4)'); await foto('ajustes')
     await js(`[...document.querySelectorAll('.ajustes button')].find((b) => b.textContent === 'Escuro').click()`); await tocar('.abas button:nth-child(1)'); await foto('escuro')
     conferir('o tema escolhido vale', await js('getComputedStyle(document.body).backgroundColor') === 'rgb(14, 14, 15)')
     for (const [l, a] of [[320, 568], [390, 844], [844, 390], [1280, 800]]) {
       await tela(l, a)
-      for (const i of [1, 2, 3]) { await js(`document.querySelector('.abas button:nth-child(${i})').click()`); await dormir(120); conferir(`aba ${i} cabe em ${l}`, await js('document.documentElement.scrollWidth <= innerWidth'), await js('document.documentElement.scrollWidth')) }
+      for (const i of [1, 2, 3, 4]) { await js(`document.querySelector('.abas button:nth-child(${i})').click()`); await dormir(120); conferir(`aba ${i} cabe em ${l}`, await js('document.documentElement.scrollWidth <= innerWidth'), await js('document.documentElement.scrollWidth')) }
       await js(`document.querySelector('.abas button:nth-child(1)').click()`); if (l !== 390) await foto(`largura-${l}`)
     }
     await tela(360, 740)

@@ -6,6 +6,7 @@ import { Microfone } from './microfone'
 import { telaAjustes, type Tema } from './telas/ajustes'
 import { telaCaminho } from './telas/caminho'
 import { telaConsulta } from './telas/consulta'
+import { novidadesPorVer, telaNovidades } from './telas/novidades'
 
 /** O que as telas podem pedir. */
 export interface Aparelho {
@@ -78,12 +79,15 @@ const ap: Aparelho = {
   sons: osSons, mic, avisar, cobrir, aplicarTema, podeInstalar: () => instalador !== null,
   instalar: async () => { await instalador?.prompt(); instalador = null }
 }
-const telas = { trilha: telaCaminho(ap), acordes: telaConsulta(ap), ajustes: telaAjustes(ap) }
+const telas = { trilha: telaCaminho(ap), acordes: telaConsulta(ap), novidades: telaNovidades(() => contar(0)), ajustes: telaAjustes(ap) }
 type Aba = keyof typeof telas
-const ABAS: [Aba, string, NomeIcone][] = [['trilha', 'Trilha', 'trilha'], ['acordes', 'Acordes', 'acordes'], ['ajustes', 'Ajustes', 'ajustes']]
+const ABAS: [Aba, string, NomeIcone][] = [['trilha', 'Trilha', 'trilha'], ['acordes', 'Acordes', 'acordes'], ['novidades', 'Novidades', 'sino'], ['ajustes', 'Ajustes', 'ajustes']]
 let aba: Aba = 'trilha'
 const corpo = el('main')
 const botoes = ABAS.map(([n, texto, i]) => [n, el('button', { onclick: () => mostrar(n) }, icone(i), el('span', {}, texto))] as const)
+const selo = el('b', { className: 'selo', hidden: true })
+botoes.find(([n]) => n === 'novidades')![1].append(selo)
+function contar(n: number) { selo.hidden = !n; selo.textContent = String(n); selo.setAttribute('aria-label', n === 1 ? '1 novidade' : `${n} novidades`) }
 function mostrar(n: Aba) {
   aba = n
   sons?.parar()
@@ -94,5 +98,6 @@ function mostrar(n: Aba) {
 }
 document.getElementById('app')!.replaceChildren(el('header', { className: 'topo' }, el('div', { className: 'marca' }, icone('marca'), 'Corda Solta'), el('nav', { className: 'abas', 'aria-label': 'Menu principal' }, ...botoes.map(([, b]) => b))), corpo, recado)
 mostrar('trilha')
+contar(novidadesPorVer())
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) void navigator.serviceWorker.register('./sw.js').catch(() => { /* sem internet ele só não fica guardado */ })
