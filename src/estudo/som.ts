@@ -39,6 +39,7 @@ export class Sons {
   private prontas = new Map<string, AudioBuffer>()
   private fontes = new Set<AudioScheduledSourceNode>()
   private saida: GainNode
+  get vez() { return this.pedido }
   /** Muda a cada parada: um pedido que ainda esperava o som ligar desiste. */
   private pedido = 0
   constructor(readonly ctx: AudioContext) { this.saida = ctx.createGain(); this.saida.gain.value = 0.5; this.saida.connect(ctx.destination) }

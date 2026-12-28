@@ -3,9 +3,9 @@ import { acharFrequencia } from '../estudo/afinador'
 import { abrirQuadro, perguntar, temDialogo } from '../dialogo'
 import { el, guardar, lerGuardado } from '../dom'
 import { acordeSoa, notasNoSom } from '../estudo/escuta'
-import { acorde, braco, desenhar, teclas } from '../estudo/desenhos'
-import { comInstrumento, corrigir, corrigirTeclas, distanciaDaNota, embaralhar, nomeNoExercicio, respostaCerta, type Exercicio, type Resposta, type Sorte } from '../estudo/exercicios'
-import { mod12, nomeDoMidi, nomeEm, porExtenso, type Forma, type Lugar } from '../estudo/musica'
+import { acender, acorde, braco, desenhar, teclas } from '../estudo/desenhos'
+import { comInstrumento, corrigir, corrigirCaminho, corrigirTeclas, distanciaDaNota, embaralhar, nomeNoExercicio, respostaCerta, type Exercicio, type Resposta, type Sorte } from '../estudo/exercicios'
+import { midiEm, mod12, nomeDoMidi, nomeEm, porExtenso, type Forma, type Lugar } from '../estudo/musica'
 import { conferirRitmo, instantes } from '../estudo/ritmo'
 import type { Ouvido } from '../estudo/ouvido'
 import type { Sons } from '../estudo/som'
@@ -66,9 +66,16 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
     el('header', {}, el('button', { className: 'so-icone', title: 'Sair da lição (Esc)', 'aria-label': 'Sair da lição', onclick: () => void sair() }, icone('fechar')),
       el('div', { className: 'licao-barra', role: 'progressbar', 'aria-label': 'Andamento da lição' }, barra), el('small', {}, pedido.titulo), verAula), corpo, rodape)
 
-  const ouvir = (som: NonNullable<Exercicio['som']>) => el('button', { className: 'licao-ouvir', title: 'Ouvir (O)', 'data-ouvir': true, onclick: () => void sons.tocar(som) }, icone('som'), 'Ouvir')
+  const ouvir = (som: NonNullable<Exercicio['som']>, figura?: Exercicio['figura']) => {
+    const b = el('button', { className: 'licao-ouvir', title: 'Ouvir (O)', 'data-ouvir': true, onclick: async () => {
+      const quando = await sons.tocar(som), caminho = figura?.tipo === 'tab' ? figura.passos : figura?.tipo === 'braco' ? figura.caminho : undefined
+      if (caminho) acender(b.parentElement!, caminho, quando, sons)
+    } }, icone('som'), caminhoDe(figura) ? 'Ouvir e ver' : 'Ouvir')
+    return b
+  }
+  const caminhoDe = (f?: Exercicio['figura']) => f?.tipo === 'tab' || (f?.tipo === 'braco' && !!f.caminho)
   /** Cantar tem o seu próprio Ouvir, porque a oitava da referência muda. */
-  const mudo = (e: Exercicio) => e.tipo === 'cantar'
+  const mudo = (e: Exercicio) => e.tipo === 'cantar' || e.tipo === 'caminho'
   const andar = () => { barra.style.width = `${(feitos / Math.max(1, total)) * 100}%` }
 
   /** Encerra o que estiver soando, contando ou escutando. Toda troca de passo e toda saída passam por aqui. */
@@ -83,7 +90,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
   /** A teoria escrita: explicação, exemplo e resumo. Os sons só tocam quando a pessoa pede. */
   function pagina(aulas: AulaPronta[]): HTMLElement[] {
     return aulas.map((a) => el('article', { className: 'aula' }, el('h1', {}, a.titulo), el('p', { className: 'aula-para' }, a.para),
-      ...a.passos.map((x) => el('section', { className: 'aula-passo' }, el('h2', {}, x.titulo), el('p', {}, x.texto), x.figura && el('div', { className: 'figura' }, desenhar(x.figura)), x.som && ouvir(x.som))),
+      ...a.passos.map((x) => el('section', { className: 'aula-passo' }, el('h2', {}, x.titulo), el('p', {}, x.texto), x.figura && el('div', { className: 'figura' }, desenhar(x.figura)), x.som && ouvir(x.som, x.figura))),
       a.exemplo && el('section', { className: 'aula-exemplo' }, el('h2', {}, 'Um exemplo resolvido'), el('p', {}, a.exemplo)),
       el('section', { className: 'aula-resumo' }, el('h2', {}, 'Para guardar'), el('ul', {}, ...a.resumo.map((x) => el('li', {}, el('strong', {}, `${x.titulo}. `), x.texto))))))
   }
@@ -127,7 +134,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
     // Nestes, a figura é a própria resposta, ou já é desenhada pelo exercício.
     const figura = e.figura && e.tipo !== 'ritmo' && el('div', { className: 'figura' }, desenhar(e.figura))
     // Ouvir a resposta antes de responder estragaria a pergunta de desenhar.
-    const som = e.som && e.tipo !== 'desenhar' && e.tipo !== 'montar' && !mudo(e) && ouvir(e.som)
+    const som = e.som && e.tipo !== 'desenhar' && e.tipo !== 'montar' && !mudo(e) && ouvir(e.som, e.figura)
     corpo.scrollTop = 0
     corpo.replaceChildren(el('div', { className: `exercicio ${e.tipo}` }, el('h2', {}, e.pergunta), figura, som, ...vez.corpo))
     botao.textContent = vez.conferir ? 'Conferir' : 'Pular'
@@ -269,6 +276,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
       case 'ritmo': return vezRitmo(e)
       case 'tocar': return vezTocar(e)
       case 'teclas': return vezTeclas(e)
+      case 'caminho': return vezCaminho(e)
       case 'cantar': return vezCantar(e)
       case 'missao': return vezMissao(e)
     }
@@ -347,6 +355,29 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
     mostrar()
     quadro = requestAnimationFrame(escutar)
     return { corpo: [ligar, estado], soltar: () => cancelAnimationFrame(quadro) }
+  }
+
+  /** Tocar no braço da tela, nota por nota, na ordem. */
+  function vezCaminho(e: Extract<Exercicio, { tipo: 'caminho' }>): Vez {
+    let tocados: Lugar[] = []
+    const igual = (a: Lugar, b: Lugar) => a.corda === b.corda && a.casa === b.casa
+    const caixa = el('div', { className: 'figura clicavel' }), conta = el('p', { className: 'tocadas', role: 'status' })
+    const apagar = el('button', { className: 'apagar', onclick: () => { if (fase === 'responde') { tocados = tocados.slice(0, -1); redesenhar() } } }, 'Apagar a última')
+    const redesenhar = (certos?: Lugar[]) => {
+      const onde = caixa.querySelector('.rolavel')?.scrollLeft, feitos = certos ?? tocados
+      const guia = e.mostra && !certos ? e.certos.filter((c, i) => e.certos.findIndex((x) => igual(x, c)) === i && !tocados.some((x) => igual(x, c))) : []
+      caixa.replaceChildren(braco({ de: e.de, ate: e.ate, marcas: [...guia.map((l) => ({ ...l, texto: '' })), ...feitos.map((l, i) => ({ ...l, texto: String(i + 1), forte: true }))], aoClicar: (l) => {
+        if (fase !== 'responde' || tocados.length >= e.certos.length) return
+        void sons.nota(midiEm(l.corda, l.casa)); tocados = [...tocados, l]; redesenhar()
+      } }))
+      if (onde !== undefined) { caixa.dataset.fixo = '1'; caixa.querySelector('.rolavel')!.scrollLeft = onde }
+      conta.textContent = `${feitos.length} de ${e.certos.length}`; apagar.hidden = !tocados.length || !!certos
+      conferirPronta()
+    }
+    redesenhar()
+    return { corpo: [caixa, conta, apagar], pronta: () => tocados.length === e.certos.length, dada: () => tocados, revelar: () => redesenhar(e.certos),
+      conferir: () => { const certo = corrigirCaminho(e, tocados); if (!certo) redesenhar(e.certos); return { certo } },
+      tecla: (k) => { if (k.key !== 'Backspace' || !tocados.length) return false; tocados = tocados.slice(0, -1); redesenhar(); return true } }
   }
 
   /** Teclado na tela. Cada toque soa; no acorde, tocar de novo desmarca. */

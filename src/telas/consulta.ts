@@ -1,6 +1,7 @@
 // Acordes e escalas no braço, com som.
 import type { Aparelho } from '../app'
 import { el, guardar, lerGuardado } from '../dom'
+import { comoTocar } from '../estudo/comoTocar'
 import { acorde, braco, teclas } from '../estudo/desenhos'
 import { junto, seguidas, type Som } from '../estudo/exercicios'
 import * as M from '../estudo/musica'
@@ -38,7 +39,7 @@ export function telaConsulta(ap: Aparelho) {
         el('p', { className: 'consulta-notas' }, ...notas.map((x, i) => el('span', {}, el('b', {}, x), el('small', {}, graus[i])))),
         el('button', { className: 'principal', onclick: () => { ap.sons().timbre = noTeclado ? 'tecla' : 'corda'; void ap.sons().tocar(som) } }, icone('som'), 'Ouvir')), forma && acorde(forma)),
       noTeclado ? teclas({ de: 60, ate: 88, marcas: ehAcorde ? M.alturas(cifra, 60).map((midi, i) => ({ midi, texto: notas[i], forte: i === 0 })) : [...graus.map((g, i) => ({ midi: base + 12 + M.semitonsDoGrau(g), texto: notas[i], forte: i === 0 })), { midi: base + 24, texto: c.tonica }] }) : braco({ marcas: notas.flatMap((x) => M.lugaresDe(M.classeDe(x)).map((l) => ({ ...l, texto: x, forte: x === c.tonica }))), ate: 12 }),
-      ...(tons.length ? [el('p', {}, `Aparece nos tons maiores de ${tons.join(', ')}.`)] : []), ...(!ehAcorde && c.escala === 'maior' ? [el('p', {}, `Acordes deste tom: ${M.campo(c.tonica).join(', ')}.`)] : []))
+      ...(tons.length ? [el('p', {}, `Aparece nos tons maiores de ${tons.join(', ')}.`)] : []), ...(!ehAcorde && c.escala === 'maior' ? [el('p', {}, `Acordes deste tom: ${M.campo(c.tonica).join(', ')}.`)] : []), ...(!ehAcorde && !noTeclado ? [comoTocar(ap.sons, c.tonica, c.escala as M.NomeEscala)] : []))
   }
   return { elemento, atualizar }
 }

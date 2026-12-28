@@ -1,6 +1,6 @@
 # Corda Solta, o site
 
-Lições curtas de violão, guitarra, teclado e canto, para qualquer pessoa, no celular. De graça, sem cadastro e sem anúncios. São três cursos, com quatro módulos cada, e 141 lições.
+Lições curtas de violão, guitarra, teclado e canto, para qualquer pessoa, no celular. De graça, sem cadastro e sem anúncios. São três cursos, com quatro módulos cada, e 150 lições.
 
 Nasceu da trilha do aplicativo Corda Solta, que fica em outra pasta e segue o próprio caminho.
 

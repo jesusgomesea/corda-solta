@@ -1,4 +1,4 @@
-// Usa o site em telas de celular, no Chrome sem janela: as 141 lições (uma parte por módulo de cada curso) e o resto. Fotos em fotos/. Uso: npm run celular
+// Usa o site em telas de celular, no Chrome sem janela: as 150 lições (uma parte por módulo de cada curso) e o resto. Fotos em fotos/. Uso: npm run celular
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -53,6 +53,11 @@ const RESPONDER = `(() => {
   else if (tipo === 'montar') { for (const t of sei?.split('  ') ?? todos('.pecas:not(.postas) .peca').map((x) => x.textContent)) { if (!q('.licao-seguir').disabled) break; todos('.pecas:not(.postas) .peca').find((b) => !b.disabled && b.textContent === t).click() } }
   else if (tipo === 'pares') { for (const a of todos('[data-par^="0-"]')) { a.click(); q('[data-par="1-' + a.dataset.par.slice(2) + '"]').click() } return tipo }
   else if (tipo === 'braco') { const m = /(\\d)ª corda, (?:casa (\\d+)|solta)/.exec(sei ?? ''); clique((m && q('[data-lugar="' + m[1] + '-' + (m[2] ?? 0) + '"]')) || q('.alvo')) }
+  else if (tipo === 'caminho') {
+    const toque = (l) => q('[data-lugar="' + l + '"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    if (sei) for (const l of sei.split('  ')) toque(l.replace('ª/', '-'))
+    else for (let i = 0; i < 40 && q('.licao-seguir').disabled; i++) toque('6-' + (q('.alvo').dataset.lugar.split('-')[1]))
+  }
   else if (tipo === 'teclas') {
     // Os nomes vêm da resposta mostrada no erro; as teclas, das que ficaram marcadas.
     const nome = (t) => t.getAttribute('aria-label').split(' ')[0], vivas = () => todos('.tecla.viva'), s = sei && JSON.parse(sei)
@@ -115,7 +120,7 @@ try {
     conferir('sem erros no console', !erros.length, erros)
     console.log(falhas ? `${parte}: ${falhas} falha(s)` : `${parte}: ${ids.length} lições certas.`)
   } else {
-    conferir('141 lições em três cursos, com o começo de cada módulo aberto', await js(`(() => { let n = 0; for (const c of ['canto', 'teclado', 'violao']) { document.querySelector('[data-curso="' + c + '"]').click(); for (const m of [2, 3, 4, 1]) { document.querySelector('[data-modulo="' + m + '"]').click(); n += document.querySelectorAll('.no').length; if (document.querySelectorAll('.no:not(:disabled)').length !== 1) return c + m } } return n })()`) === 141)
+    conferir('150 lições em três cursos, com o começo de cada módulo aberto', await js(`(() => { let n = 0; for (const c of ['canto', 'teclado', 'violao']) { document.querySelector('[data-curso="' + c + '"]').click(); for (const m of [2, 3, 4, 1]) { document.querySelector('[data-modulo="' + m + '"]').click(); n += document.querySelectorAll('.no').length; if (document.querySelectorAll('.no:not(:disabled)').length !== 1) return c + m } } return n })()`) === 150)
     await foto('inicio')
     await tocar('[data-continuar]')
     conferir('o toque abre a primeira lição', await js(`document.querySelector('.licao header small').textContent`) === 'O que é um som')
@@ -210,6 +215,13 @@ try {
 
     // Outras abas, temas e larguras
     await tocar('.abas button:nth-child(2)'); await foto('acordes')
+    await js(`[...document.querySelectorAll('.consulta button')].find((b) => b.textContent === 'Escala').click()`); await dormir(100)
+    await js(`(() => { for (const [i, v] of [[0, 'A'], [1, 'pentaMenor']]) { const s = document.querySelectorAll('.consulta-escolhas select')[i]; s.value = v; s.dispatchEvent(new Event('change')) } })()`)
+    conferir('mostra como tocar a escala, com dedos, tablatura e riffs', await js(`document.querySelectorAll('.como-quadro .marca').length`) === 12 && await js(`document.querySelectorAll('.riff svg.tab').length`) === 4)
+    const vistas = await js(`(async () => { document.querySelector('[data-subir]').click(); const v = []; for (let i = 0; i < 260; i++) { const m = document.querySelector('.como-quadro .marca.soando')?.dataset.nota, t = document.querySelector('.como-quadro .casa-tab.soando')?.textContent; if (m && m !== v.at(-1)?.[0]) { const x = document.querySelector('.como-quadro .marca.soando circle').getBoundingClientRect(); v.push([m, t, x.left >= 0 && x.right <= innerWidth]) } await new Promise((r) => setTimeout(r, 20)) } return v })()`)
+    conferir('as notas acendem na ordem, no braço e na tablatura', vistas.map((v) => v[0]).join(' ').startsWith('6-5 6-8 5-5 5-7 4-5') && vistas.every(([m, t, dentro]) => m.split('-')[1] === t && dentro), vistas)
+    for (const l of [320, 360]) { await tela(l, 740); await dormir(150); conferir(`como tocar cabe em ${l}`, await js(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.como-tocar button, .como-tocar select')].every((b) => b.getBoundingClientRect().height >= 44)`)) }
+    await js(`document.querySelector('.como-tocar').scrollIntoView()`); await foto('como-tocar'); await js(`document.querySelector('.riff').scrollIntoView()`); await foto('riffs')
     await tocar('.abas button:nth-child(4)'); await foto('ajustes')
     await js(`[...document.querySelectorAll('.ajustes button')].find((b) => b.textContent === 'Escuro').click()`); await tocar('.abas button:nth-child(1)'); await foto('escuro')
     conferir('o tema escolhido vale', await js('getComputedStyle(document.body).backgroundColor') === 'rgb(14, 14, 15)')

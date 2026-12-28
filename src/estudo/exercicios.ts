@@ -21,7 +21,8 @@ export interface Marca extends M.Lugar { texto?: string; forte?: boolean }
 export interface MarcaTecla { midi: number; texto?: string; forte?: boolean }
 /** Figura que acompanha a pergunta ou a explicação. */
 export type Figura =
-  | { tipo: 'braco'; marcas: Marca[]; de?: number; ate?: number }
+  | { tipo: 'braco'; marcas: Marca[]; de?: number; ate?: number; /** Ordem de tocar: as notas acendem junto com o som. */ caminho?: (M.Lugar | null)[] }
+  | { tipo: 'tab'; passos: (M.Lugar | null)[] }
   | { tipo: 'acorde'; nome?: string; forma: M.Forma }
   | { tipo: 'pauta'; /** Passos a partir da 1ª linha: Mi na clave de Sol, Sol na de Fá. De -2 a 10. */ passo: number; clave?: 'sol' | 'fa' }
   | { tipo: 'teclas'; marcas: MarcaTecla[]; de?: number; ate?: number }
@@ -49,9 +50,11 @@ export interface Missao extends Comum { tipo: 'missao'; segundos: number; bpm?: 
 export interface NasTeclas extends Comum { tipo: 'teclas'; modo: 'uma' | 'todas' | 'ordem'; certos: number[]; oitava?: boolean; de: number; ate: number
   /** Grafia certa das notas: em Cm é Mi♭, e não Ré♯. */
   notas?: string[] }
+/** Tocar no braço da tela, na ordem certa. Com `mostra`, as casas aparecem e falta só a ordem. */
+export interface Caminho extends Comum { tipo: 'caminho'; certos: M.Lugar[]; de: number; ate: number; mostra?: boolean }
 /** Cantar cada nota, em ordem, com o aplicativo ouvindo. Vale em qualquer oitava: cada voz tem a sua. */
 export interface Cantar extends Comum { tipo: 'cantar'; notas: number[]; /** Segundos na nota. */ segura: number; silabas?: string[] }
-export type Exercicio = Escolha | Montar | Pares | NoBraco | Desenhar | Tocar | Ritmo | Missao | NasTeclas | Cantar
+export type Exercicio = Escolha | Montar | Pares | NoBraco | Desenhar | Tocar | Ritmo | Missao | NasTeclas | Cantar | Caminho
 /** Precisa do instrumento na mão. */
 export const comInstrumento = (e: Exercicio) => e.tipo === 'tocar' || e.tipo === 'missao' || e.tipo === 'cantar'
 
@@ -103,6 +106,7 @@ export function distanciaDaNota(frequencia: number, alvo: number): number {
   return d - 12 * Math.round(d / 12)
 }
 const mesmoLugar = (a: M.Lugar, b: M.Lugar) => a.corda === b.corda && a.casa === b.casa
+export const corrigirCaminho = (e: Caminho, l: M.Lugar[]) => l.length === e.certos.length && l.every((x, i) => mesmoLugar(x, e.certos[i]))
 export function corrigir(e: Escolha | Montar | NoBraco | Desenhar, resposta: Resposta): boolean {
   switch (e.tipo) {
     case 'escolha': return resposta === e.certa
@@ -120,6 +124,7 @@ export function respostaCerta(e: Exercicio): string {
     case 'montar': return e.certa.join('  ')
     case 'braco': { const c = e.certos[0]; return `${c.corda}ª corda, ${c.casa ? `casa ${c.casa}` : 'solta'}` }
     case 'desenhar': return e.forma.map((c) => (c < 0 ? '×' : c)).join(' ')
+    case 'caminho': return e.certos.map((l) => `${l.corda}ª/${l.casa}`).join('  ')
     case 'pares': return e.pares.map(([a, b]) => `${a} = ${b}`).join('; ')
     case 'teclas': return (e.modo === 'uma' ? [e.certos[0]] : e.certos).map((m) => nomeNoExercicio(e, m)).join('  ')
     default: return ''

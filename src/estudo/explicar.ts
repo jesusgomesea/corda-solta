@@ -99,6 +99,7 @@ export function oQueErrou(e: Exercicio, resposta: unknown): string {
   if (e.tipo === 'braco') { const l = resposta as M.Lugar; return `Você marcou a ${l.corda}ª corda, ${l.casa ? `casa ${l.casa}` : 'solta'}, que é ${nome(M.nomeEm(l.corda, l.casa))}.` }
   if (e.tipo === 'desenhar') return erroNoDesenho(e, resposta as M.Forma)
   if (e.tipo === 'teclas') return erroNasTeclas(e, resposta as number[])
+  if (e.tipo === 'caminho') { const l = resposta as M.Lugar[], i = l.findIndex((x, k) => x.corda !== e.certos[k].corda || x.casa !== e.certos[k].casa), diz2 = (x: M.Lugar) => `${x.corda}ª corda, ${x.casa ? `casa ${x.casa}` : 'solta'}`; return i < 0 ? '' : `${i ? `As ${i} primeiras estavam certas. A` : 'Já na primeira: a'} ${i + 1}ª nota era na ${diz2(e.certos[i])}, e você tocou na ${diz2(l[i])}${M.midiEm(l[i].corda, l[i].casa) === M.midiEm(e.certos[i].corda, e.certos[i].casa) ? '. A nota é a mesma, mas longe da mão' : ''}.` }
   if (e.tipo === 'pares') { const l = resposta as [string, string, string][]; return l.length ? `Você ligou ${lista(l.slice(0, 3).map(([a, b]) => `"${a}" com "${b}"`))}. O certo: ${lista(l.slice(0, 3).map(([a, , c]) => `"${a}" é "${c}"`))}.` : '' }
   return ''
 }

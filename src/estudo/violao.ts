@@ -1,5 +1,6 @@
 // Curso de violão e guitarra. O `id` da lição faz parte do progresso guardado: não mude.
 import { alguns, embaralhar, escolha, junto, montar, pares, seguidas, somDoAcorde, somDosAcordes, um, verdade, type Exercicio, type Marca, type Sorte } from './exercicios'
+import { noBraco } from './aula'
 import * as M from './musica'
 import { comNome, n, ouvirQual, intervalo, ouvirIntervalo, batida, ritmo, TONS_FACEIS, cifras, type Licao, type Unidade } from './pecas'
 
@@ -20,6 +21,14 @@ const toqueAcorde = (cifra: string): Exercicio => ({ tipo: 'tocar', acorde: cifr
 const desenhe = (cifra: string): Exercicio => ({ tipo: 'desenhar', nome: cifra, forma: M.FORMAS[cifra], pergunta: `Marque as casas do acorde ${cifra}.`, som: somDoAcorde(cifra), porque: `Notas de ${cifra}: ${M.notasDoAcorde(cifra).join(', ')}.` })
 const queAcorde = (r: Sorte, cifra: string, outros: string[]): Exercicio => escolha(r, 'Que acorde é este?', cifra, outros, { figura: { tipo: 'acorde', forma: M.FORMAS[cifra] }, som: somDoAcorde(cifra) })
 const trocas = (a: string, b: string): Exercicio => ({ tipo: 'missao', pergunta: `Quantas trocas limpas de ${a} para ${b} cabem em um minuto?`, segundos: 60, conta: 'Quantas trocas você fez?', meta: 30, figura: cifras([a, b]), porque: '30 trocas por minuto já servem para músicas lentas; 60 dão folga.' })
+
+const lug = (t: string) => t.split(' ').map((l) => { if (l === '.') return null; const [corda, casa] = l.split('-').map(Number); return { corda, casa } })
+const SOL_MAIOR = '6-3 6-5 5-2 5-3 5-5 4-2 4-4 4-5', LA_MENOR = '6-5 6-7 6-8 5-5 5-7 5-8 4-5 4-7', PENTA = '6-5 6-8 5-5 5-7 4-5 4-7 3-5 3-7 2-5 2-8 1-5 1-8'
+/** Tocar no braço da tela, na ordem. Com `mostra`, as casas já aparecem. */
+const percorra = (pergunta: string, lugares: string, mostra: boolean, porque: string, de?: number, ate?: number): Exercicio => {
+  const certos = lug(lugares) as M.Lugar[], casas = certos.map((l) => l.casa), min = Math.min(...casas)
+  return { tipo: 'caminho', pergunta, certos, mostra, porque, de: de ?? (min > 2 ? min - 1 : 0), ate: ate ?? Math.max(...casas) + 1, som: { grupos: certos.map((l) => [M.midiEm(l.corda, l.casa)]), passo: 0.32 } }
+}
 
 export const VIOLAO: Unidade[] = [
   {
@@ -315,6 +324,108 @@ export const VIOLAO: Unidade[] = [
         queAcorde(r, 'Dsus4', ['Dsus2', 'Dsus4', 'D', 'Dm']), queAcorde(r, 'Dsus2', ['Dsus2', 'Dsus4', 'D', 'Dm']),
         escolha(r, 'Depois de um sus4, o ouvido espera…', 'o acorde maior', ['silêncio', 'um diminuto', 'outro sus4'], { som: somDosAcordes(['Asus4', 'A'], 1.2) }),
         { tipo: 'missao', pergunta: 'Toque G – Cadd9 – Em7 – D com os dedos 3 e 4 parados nos três primeiros.', segundos: 60, bpm: 70, figura: cifras(['G', 'Cadd9', 'Em7', 'D']) }
+      ] }
+    ]
+  },
+  {
+    id: 'escalabraco', modulo: 2, titulo: 'Escalas no braço', resumo: 'Percorrer uma escala do grave ao agudo, com o dedo certo, em qualquer tom.', cor: '#2bb673', licoes: [
+      { id: 'escalabraco.uma', titulo: 'A escada em uma corda', ideias: [
+        { titulo: 'A receita', texto: 'Escala maior, em casas: 2, 2, 1, 2, 2, 2, 1. Comece em qualquer nota da corda.' },
+        { titulo: 'Tônica', texto: 'É a primeira nota: dá nome à escala e é onde ela descansa.' }
+      ], exercicios: (r) => [
+        montar(r, 'A receita da escala maior, em casas.', ['2', '2', '1', '2', '2', '2', '1'], [], { porque: 'Tom são duas casas e semitom, uma. O semitom aparece na 3ª e na última distância.' }),
+        percorra('Faça a escala de Mi maior na 6ª corda, começando na corda solta. As casas estão marcadas.', '6-0 6-2 6-4 6-5 6-7 6-9 6-11 6-12', true, 'Some 2, 2, 1, 2, 2, 2, 1 a partir da corda solta: 0, 2, 4, 5, 7, 9, 11, 12.'),
+        ...alguns(r, [1, 3, 5], 2).map((c) => montar(r, `Escala maior começando na casa ${c}. Em que casas ela passa?`, [0, 2, 4, 5, 7, 9, 11, 12].map((x) => String(x + c)), [], { porque: `Comece na ${c} e some 2, 2, 1, 2, 2, 2, 1.` })),
+        escolha(r, 'Como se chama a primeira nota, que dá nome à escala?', 'Tônica', ['Quinta', 'Pestana', 'Blue note'], { porque: 'A tônica é a casa da escala: ela começa ali e soa pronta quando volta.' }),
+        escolha(r, 'Tocar a escala subindo até quase o fim e parar antes da última nota soa…', 'incompleto', ['pronto', 'mais grave'], { som: seguidas([40, 42, 44, 45, 47, 49, 51], 0.35), porque: 'Falta voltar à tônica, a nota de descanso.' })
+      ] },
+      { id: 'escalabraco.posicao', titulo: 'Sem sair do lugar', ideias: [
+        { titulo: 'Um dedo por casa', texto: 'Quatro casas, quatro dedos. A mão fica parada e você troca de corda.' },
+        { titulo: 'Sol maior', texto: 'Dedo 2 na 6ª corda, casa 3. 6ª: 3 e 5. 5ª: 2, 3 e 5. 4ª: 2, 4 e 5.' }
+      ], exercicios: (r) => [
+        percorra('Toque Sol maior na ordem. As casas estão marcadas: comece na tônica.', SOL_MAIOR, true, 'Do grave ao agudo: 6ª corda, 3 e 5; 5ª, 2, 3 e 5; 4ª, 2, 4 e 5.'),
+        percorra('Agora só até a 5ª corda, sem as marcas: as cinco primeiras notas.', '6-3 6-5 5-2 5-3 5-5', false, '6ª corda, casas 3 e 5. Depois 5ª corda, casas 2, 3 e 5.', 0, 6),
+        escolha(r, 'A mão cobre as casas 2 a 5. Que dedo toca a casa 4?', 'O 3', ['O 1', 'O 2', 'O 4'], { porque: 'Um dedo por casa: 2 é do dedo 1, 3 do 2, 4 do 3 e 5 do 4.' }),
+        escolha(r, 'Com que dedo começa o desenho da escala maior?', 'O 2', ['O 1', 'O 3', 'O 4'], { porque: 'Assim o dedo 1 fica livre para a casa de trás, que o desenho usa nas outras cordas.' }),
+        escolha(r, 'Acabaram as notas ao alcance em uma corda. O que fazer?', 'Passar para a corda de baixo no desenho', ['Correr a mão para a frente', 'Voltar ao começo'], { porque: 'A próxima nota existe na corda seguinte, perto da mão.' }),
+        montar(r, 'As notas de Sol maior, subindo.', M.escala('G', 'maior'), ['F'], { porque: 'G, A, B, C, D, E, F♯. A última sobe para F♯ para ficar a um semitom do Sol.' }),
+        { tipo: 'missao', pergunta: 'Suba e desça a escala de Sol maior, uma nota por batida, dizendo o número do dedo.', segundos: 60, bpm: 60, figura: noBraco(SOL_MAIOR, 6) }
+      ] },
+      { id: 'escalabraco.menor', titulo: 'A escala menor', ideias: [
+        { titulo: 'A receita', texto: 'Em casas: 2, 1, 2, 2, 1, 2, 2. O dedo 1 fica na tônica.' }
+      ], exercicios: (r) => [
+        montar(r, 'A receita da escala menor, em casas.', ['2', '1', '2', '2', '1', '2', '2'], [], { porque: 'Na menor, o primeiro semitom vem logo na 2ª distância: é ele que escurece o som.' }),
+        percorra('Toque Lá menor na ordem, com as casas marcadas.', LA_MENOR, true, '6ª corda, 5, 7 e 8; 5ª, 5, 7 e 8; 4ª, 5 e 7.'),
+        percorra('De memória: as seis primeiras notas de Lá menor.', '6-5 6-7 6-8 5-5 5-7 5-8', false, 'As duas cordas são iguais: 5, 7 e 8.', 4, 9),
+        escolha(r, 'Com que dedo começa o desenho da escala menor?', 'O 1', ['O 2', 'O 3', 'O 4'], { porque: 'Na menor o desenho não usa a casa de trás, então o indicador fica na tônica.' }),
+        ...[0, 1].map(() => { const m = r() < 0.5; return escolha(r, 'Escala maior ou menor?', m ? 'Menor' : 'Maior', ['Maior', 'Menor'], { som: seguidas((m ? [0, 2, 3, 5, 7, 8, 10, 12] : [0, 2, 4, 5, 7, 9, 11, 12]).map((x) => 45 + x), 0.3), porque: 'Repare na terceira nota: na menor ela vem uma casa antes, e o som escurece.' }) }),
+        escolha(r, 'Que nota muda primeiro entre a maior e a menor?', 'A terceira', ['A primeira', 'A quinta', 'A oitava'], { porque: 'As duas primeiras são iguais. A terceira da menor vem uma casa antes.' })
+      ] },
+      { id: 'escalabraco.mudar', titulo: 'O mesmo desenho, outro tom', ideias: [
+        { titulo: 'Leve inteiro', texto: 'O desenho é o mesmo em qualquer casa. O nome vem da tônica, na 6ª corda.' }
+      ], exercicios: (r) => [
+        ...alguns(r, [1, 3, 5, 7, 8, 10], 2).map((c) => escolha(r, `Desenho da maior com a tônica na 6ª corda, casa ${c}. Que escala é?`, `${M.porExtenso(M.nomeEm(6, c))} maior`, [1, 3, 5, 7, 8, 10].map((x) => `${M.porExtenso(M.nomeEm(6, x))} maior`), { porque: `A 6ª corda na casa ${c} é ${M.porExtenso(M.nomeEm(6, c))}, e a tônica dá o nome.` })),
+        ...alguns(r, [3, 7, 8, 10], 1).map((c) => escolha(r, `Quero ${M.porExtenso(M.nomeEm(6, c))} menor. Onde ponho o dedo 1, na 6ª corda?`, `Casa ${c}`, [3, 5, 7, 8, 10].map((x) => `Casa ${x}`), { porque: `${M.porExtenso(M.nomeEm(6, c))} na 6ª corda fica na casa ${c}.` })),
+        percorra('Faça Dó maior: é o desenho de Sol maior, com a tônica na casa 8.', '6-8 6-10 5-7 5-8 5-10 4-7 4-9 4-10', true, 'O mesmo desenho, cinco casas à frente: 8 e 10; 7, 8 e 10; 7, 9 e 10.'),
+        escolha(r, 'Quando você leva o desenho para outra casa, o que muda?', 'Só o tom, o nome da escala', ['A ordem dos dedos', 'A receita', 'O número de notas'], { porque: 'As distâncias entre as casas são as mesmas em todo o braço. Por isso o desenho continua valendo.' }),
+        escolha(r, 'De Sol maior, na casa 3, para Lá maior, quantas casas a mão anda?', '2', ['1', '3', '5'], { porque: 'De Sol a Lá é um tom: duas casas, da 3 para a 5.' })
+      ] }
+    ]
+  },
+  {
+    id: 'riffs', modulo: 2, titulo: 'Pentatônica e riffs', resumo: 'O desenho mais usado da guitarra e como transformá-lo em riff.', cor: '#ef4487', licoes: [
+      { id: 'riffs.desenho', titulo: 'O primeiro desenho', ideias: [
+        { titulo: 'Duas notas por corda', texto: 'Dedo 1 sempre na casa 5. O outro: casa 8 nas cordas 6, 2 e 1; casa 7 nas cordas 5, 4 e 3.' },
+        { titulo: 'As notas', texto: 'A, C, D, E e G: a escala menor sem a 2ª e a 6ª.' }
+      ], exercicios: (r) => [
+        percorra('Toque as duas cordas graves, na ordem. As casas estão marcadas.', '6-5 6-8 5-5 5-7', true, '6ª corda, 5 e 8; 5ª corda, 5 e 7.'),
+        percorra('O desenho inteiro, da 6ª à 1ª corda.', PENTA, true, '5–8, depois 5–7 três vezes, depois 5–8 duas vezes.'),
+        percorra('Sem as marcas: as três primeiras cordas, seis notas.', '6-5 6-8 5-5 5-7 4-5 4-7', false, '6ª: 5 e 8. 5ª: 5 e 7. 4ª: 5 e 7.', 4, 9),
+        escolha(r, 'Que dedo fica sempre na casa 5?', 'O 1', ['O 2', 'O 3', 'O 4'], { porque: 'O indicador abre cada corda. Os outros alcançam a 7 e a 8.' }),
+        escolha(r, 'Na 2ª corda, depois da casa 5 vem a casa…', '8', ['6', '7', '9'], { porque: 'Nas cordas 6, 2 e 1 é 5 e 8. Nas cordas 5, 4 e 3 é 5 e 7.' }),
+        escolha(r, 'Que notas da escala menor saem para virar pentatônica?', 'A 2ª e a 6ª', ['A 1ª e a 5ª', 'A 3ª e a 4ª', 'A 7ª e a 8ª'], { porque: 'São as que criam atrito com os acordes. Sem elas, é difícil soar mal.' }),
+        { tipo: 'missao', pergunta: 'Suba e desça o desenho, alternando palheta para baixo e para cima.', segundos: 60, bpm: 60, figura: noBraco(PENTA, 9) }
+      ] },
+      { id: 'riffs.tom', titulo: 'Em qualquer tom', ideias: [
+        { titulo: 'O dedo 1 dá o nome', texto: 'Casa 3, Sol menor; 5, Lá menor; 7, Si menor; 8, Dó menor. Solta, Mi menor.' }
+      ], exercicios: (r) => [
+        ...alguns(r, [3, 5, 7, 8, 10], 2).map((c) => escolha(r, `Desenho da pentatônica com o dedo 1 na 6ª corda, casa ${c}. Qual é?`, `${M.porExtenso(M.nomeEm(6, c))} menor`, [3, 5, 7, 8, 10].map((x) => `${M.porExtenso(M.nomeEm(6, x))} menor`), { porque: `A 6ª corda na casa ${c} é ${M.porExtenso(M.nomeEm(6, c))}: é a tônica.` })),
+        percorra('Mi menor com cordas soltas: 6ª, 5ª e 4ª cordas.', '6-0 6-3 5-0 5-2 4-0 4-2', true, 'É o mesmo desenho: o que era casa 5 virou solta, a 8 virou 3 e a 7 virou 2.'),
+        ...alguns(r, [['Dó maior', 'Lá menor'], ['Sol maior', 'Mi menor'], ['Ré maior', 'Si menor']] as const, 2).map(([a, b]) => escolha(r, `A música está em ${a}. Que pentatônica menor usar?`, b, ['Lá menor', 'Mi menor', 'Si menor', 'Dó menor'], { porque: `É a relativa: três casas para trás da tônica. De ${a.replace(' maior', '')} chega-se a ${b.replace(' menor', '')}.` })),
+        percorra('Leve o desenho para Sol menor, na casa 3: só as duas cordas graves.', '6-3 6-6 5-3 5-5', false, 'Duas casas antes de Lá menor: 3 e 6 na 6ª corda; 3 e 5 na 5ª.', 0, 8)
+      ] },
+      { id: 'riffs.frase', titulo: 'O que faz um riff', ideias: [
+        { titulo: 'A receita', texto: 'Três ou quatro notas, um ritmo curto, um silêncio, repetição e um final diferente.' }
+      ], exercicios: (r) => [
+        montar(r, 'Os passos para criar um riff.', ['escolher três notas', 'bater um ritmo curto', 'encaixar as notas', 'repetir e mudar o final'], [], { porque: 'Primeiro o material, depois o ritmo, que é a alma, e por fim a repetição, que faz grudar.' }),
+        percorra('Toque este riff na ordem da tablatura: casas 5, 8, depois 5 e 7 da 5ª corda, e volte à 5 da 6ª.', '6-5 6-8 5-5 5-7 6-5', false, 'Ele sobe quatro notas e volta para a tônica, na 6ª corda, casa 5.', 4, 9),
+        ...[0, 1].map(() => { const s = r() < 0.5; return escolha(r, 'Isto é um riff ou só a escala?', s ? 'Só a escala' : 'Um riff', ['Um riff', 'Só a escala'], { figura: { tipo: 'tab', passos: s ? lug('6-5 6-8 5-5 5-7 4-5 4-7 3-5 3-7') : lug('6-5 6-5 . 6-8 6-5 . 5-5 .') }, som: s ? seguidas([45, 48, 50, 52, 55, 57, 60, 62], 0.3) : { grupos: [[45], [45], [], [48], [45], [], [50], []], passo: 0.3 }, porque: s ? 'As notas só sobem em fila, todas iguais. Falta frase.' : 'Há repetição, silêncio e volta à tônica: é uma frase.' }) }),
+        ritmo('Bata o ritmo do riff.', 'T·TT·T··', 78),
+        escolha(r, 'Que nota segura o riff e aparece mais vezes?', 'A tônica', ['A blue note', 'A mais aguda', 'Nenhuma'], { porque: 'Ela é a casa: a frase sai dela e volta para ela.' }),
+        escolha(r, 'Para que serve o silêncio no riff?', 'Dar balanço e destacar a frase', ['Descansar a mão', 'Mudar o tom'], { porque: 'Sem buracos, tudo vira uma fila de notas. O espaço é que faz a cabeça balançar.' }),
+        escolha(r, 'Você tocou a frase três vezes igual. E na quarta?', 'Mude o final', ['Mude tudo', 'Pare a música', 'Toque mais rápido'], { porque: 'Quem ouve já reconhece a frase, e o final novo surpreende.' }),
+        { tipo: 'missao', pergunta: 'Crie um riff com as casas 5 e 8 da 6ª corda e a 5 da 5ª. Repita três vezes e mude o fim na quarta.', segundos: 120, bpm: 80, figura: noBraco('6-5 6-8 5-5', 9) }
+      ] },
+      { id: 'riffs.tempero', titulo: 'Blue note e pegada', ideias: [
+        { titulo: 'Três temperos', texto: 'Blue note de passagem, palma abafando junto à ponte e notas ligadas com hammer-on.' }
+      ], exercicios: (r) => [
+        percorra('Suba com a blue note: 6ª corda, 5 e 8; 5ª corda, 5, 6 e 7.', '6-5 6-8 5-5 5-6 5-7', false, 'A blue note é a casa 6 da 5ª corda, entre a 5 e a 7.', 4, 9),
+        { tipo: 'braco', pergunta: 'No desenho da casa 5, onde está a blue note da 5ª corda?', corda: 5, ate: 12, certos: [{ corda: 5, casa: 6 }], porque: 'Ela fica entre a 4 da escala, na casa 5, e a 5, na casa 7.' },
+        ...[0, 1].map(() => { const b = r() < 0.5; return escolha(r, 'Com ou sem blue note?', b ? 'Com' : 'Sem', ['Com', 'Sem'], { som: seguidas(b ? [45, 48, 50, 51, 52, 48, 45] : [45, 48, 50, 52, 50, 48, 45], 0.28), porque: b ? 'Entre a terceira e a última nota da subida há uma que "escorrega": é ela.' : 'A subida vai direto, sem a nota que escorrega no meio.' }) }),
+        escolha(r, 'Como usar a blue note?', 'De passagem, sem parar nela', ['Sempre no fim da frase', 'Segurando bastante', 'No lugar da tônica'], { porque: 'Ela é tensa. Passando, dá tempero; parada, parece erro.' }),
+        escolha(r, 'No palm mute, onde a palma encosta?', 'Nas cordas, junto à ponte', ['No meio do braço', 'Na boca do violão', 'Nas tarraxas'], { porque: 'Ali as cordas mal se mexem: o som sai curto e pesado, sem sumir.' }),
+        escolha(r, 'No hammer-on, a segunda nota soa porque…', 'o dedo martela a corda', ['a palheta toca de novo', 'a corda é empurrada para o lado'], { porque: 'A mão direita toca só a primeira. O dedo da esquerda, caindo rápido, faz a segunda.' })
+      ] },
+      { id: 'riffs.ligar', titulo: 'Andar pelo braço', ideias: [
+        { titulo: 'Como tijolos', texto: 'São cinco desenhos com as mesmas notas. O fim de um é o começo do outro.' }
+      ], exercicios: (r) => [
+        percorra('O segundo desenho em Lá menor: as três cordas graves.', '6-8 6-10 5-7 5-10 4-7 4-10', true, '6ª: 8 e 10. 5ª e 4ª: 7 e 10.'),
+        percorra('A ponte: suba a 6ª corda por 5, 8 e 10 e entre na 5ª, casa 7.', '6-5 6-8 6-10 5-7', false, 'Da casa 8 você desliza para a 10, e já está no segundo desenho.', 4, 12),
+        escolha(r, 'O primeiro e o segundo desenho têm…', 'as mesmas cinco notas', ['notas diferentes', 'tons diferentes'], { porque: 'Mudou só a região do braço. Em Lá menor, os dois têm A, C, D, E e G.' }),
+        escolha(r, 'Quantos desenhos a pentatônica tem no braço?', '5', ['2', '3', '7'], { porque: 'Um começando em cada uma das cinco notas.' }),
+        escolha(r, 'Em Lá menor, em que casa da 6ª corda começa o segundo desenho?', '8', ['5', '7', '12'], { porque: 'Ele começa na segunda nota do primeiro: o C, na casa 8.' }),
+        escolha(r, 'Como passar de um desenho para o outro sem buraco?', 'Deslizar por uma nota que está nos dois', ['Parar e recomeçar', 'Trocar de escala'], { porque: 'A casa 8 da 6ª corda pertence aos dois: ela é a porta.' }),
+        { tipo: 'missao', pergunta: 'Suba pelo primeiro desenho e desça pelo segundo.', segundos: 90, bpm: 60, figura: noBraco('6-8 6-10 5-7 5-10 4-7 4-10 3-7 3-9 2-8 2-10 1-8 1-10', 12) }
       ] }
     ]
   },

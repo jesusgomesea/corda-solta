@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { corrigir, corrigirTeclas, distanciaDaNota, respostaCerta, sorteDe, type Exercicio } from '../src/estudo/exercicios'
+import { corrigir, corrigirCaminho, corrigirTeclas, distanciaDaNota, respostaCerta, sorteDe, type Exercicio } from '../src/estudo/exercicios'
 import { explicar } from '../src/estudo/explicar'
 import { acordeSoa, notasNoSom } from '../src/estudo/escuta'
 import * as M from '../src/estudo/musica'
@@ -89,6 +89,7 @@ test('todo exercício de toda lição tem resposta, em cem sorteios', () => {
           assert.ok(corrigirTeclas(e, e.modo === 'uma' ? [e.certos[0]] : e.certos), q); assert.ok(!corrigirTeclas(e, [e.certos[0] + 1]), q)
           assert.ok(e.modo !== 'todas' || new Set(e.certos).size === e.certos.length, q); break
         }
+        case 'caminho': assert.ok(e.certos.length >= 4 && e.certos.every((l) => l.casa >= e.de && l.casa <= e.ate && l.corda >= 1 && l.corda <= 6) && corrigirCaminho(e, e.certos) && !corrigirCaminho(e, [...e.certos].reverse()), q); break
         case 'cantar': assert.ok(e.notas.length && e.segura >= 0.4 && e.segura <= 3 && (!e.silabas || e.silabas.length === e.notas.length) && e.notas.every((m) => m >= 48 && m <= 76), q); break
         case 'ritmo': assert.ok(e.toques.length && e.toques.every((t) => t < e.tempos) && e.contagem.length, q); break
         case 'missao': assert.ok(e.segundos >= 30, q); break
@@ -104,7 +105,7 @@ test('toda lição tem aula de verdade', () => {
     assert.ok(a.para && a.passos.length >= 2 && a.exemplo, l.id)
     const palavras = [a.para, a.exemplo, ...a.passos.map((p) => p.texto)].join(' ').split(/\s+/).length
     assert.ok(palavras >= 70, `${l.id}: só ${palavras} palavras`)
-    for (const p of a.passos) for (const g of p.som?.grupos ?? []) assert.ok(g.length && g.every((x) => x >= 28 && x <= 96), l.id)
+    for (const p of a.passos) for (const g of p.som?.grupos ?? []) assert.ok(g.every((x) => x >= 28 && x <= 96), l.id)
     for (const p of a.passos) if (p.figura?.tipo === 'teclas') { const f = p.figura; assert.ok(!M.ehPreta(f.de!) && !M.ehPreta(f.ate!) && f.marcas.every((m) => m.midi >= f.de! && m.midi <= f.ate!), l.id) }
   }
 })
@@ -127,7 +128,7 @@ test('nenhuma pergunta cobra o que ainda não foi ensinado', () => {
 test('todo erro é explicado: o que respondeu, por que não e onde reler', () => {
   let comTrecho = 0, total = 0
   for (const l of LICOES) for (let s = 1; s <= 25; s++) for (const e of exerciciosDa(l.id, sorteDe(s * 7919), false)) {
-    const errada = e.tipo === 'escolha' ? (e.certa + 1) % e.opcoes.length : e.tipo === 'montar' ? [...e.certa].reverse() : e.tipo === 'braco' ? { corda: e.certos[0].corda, casa: e.certos[0].casa + 1 } : e.tipo === 'desenhar' ? e.forma.map((c) => c + 1) : e.tipo === 'teclas' ? e.certos.map((m) => m + 1) : e.tipo === 'pares' ? [[e.pares[0][0], e.pares[1][1], e.pares[0][1]]] : null
+    const errada = e.tipo === 'escolha' ? (e.certa + 1) % e.opcoes.length : e.tipo === 'montar' ? [...e.certa].reverse() : e.tipo === 'braco' ? { corda: e.certos[0].corda, casa: e.certos[0].casa + 1 } : e.tipo === 'desenhar' ? e.forma.map((c) => c + 1) : e.tipo === 'teclas' ? e.certos.map((m) => m + 1) : e.tipo === 'caminho' ? [...e.certos].reverse() : e.tipo === 'pares' ? [[e.pares[0][0], e.pares[1][1], e.pares[0][1]]] : null
     if (errada === null || (Array.isArray(errada) && e.tipo === 'montar' && errada.join() === e.certa.join())) continue
     const x = explicar(e, errada, respostaCerta(e), l.id, aulaDa(l.id)), q = `${l.id}: ${e.pergunta} ${JSON.stringify(x)}`
     assert.ok(x.voce && (x.porque || e.tipo === 'pares') && !/undefined|NaN|null/.test(x.voce + x.porque), q)

@@ -1,5 +1,5 @@
 // Teoria do curso de violão e guitarra, a partir do roteiro das apostilas do Jesus, com texto próprio.
-import { aula, bate, blocos, forma, linha, noBraco, notas, type Aula } from './aula'
+import { aula, bate, blocos, forma, linha, noBraco, notas, passeio, riff, type Aula } from './aula'
 
 export const TEORIA_VIOLAO: Record<string, Aula> = {
   'sons.propriedades': aula('Antes de tocar, vale saber o que você está ouvindo. Todo som, de uma buzina a um violão, pode ser descrito por quatro coisas.', [
@@ -165,6 +165,58 @@ export const TEORIA_VIOLAO: Record<string, Aula> = {
     ['Suspenso', 'No acorde sus4, a quarta nota da escala entra no lugar da terça. No sus2, entra a segunda. Fica no ar, esperando voltar para o acorde maior.', forma('Dsus4'), blocos('Dsus4 D Dsus2 D', 0.9)],
     ['Na prática', 'Em D, some o mindinho na casa 3 da 1ª corda: Dsus4. Tire o dedo da 1ª corda: Dsus2.', forma('Dsus2')]
   ], 'Toque Dsus4 e espere um segundo. Volte para D. Esse alívio é a "resolução".'),
+  'escalabraco.uma': aula('Escala é uma escada de notas. Antes dos desenhos, veja a escada inteira em uma corda só: assim você entende de onde eles saem.', [
+    ['A receita da escala maior', 'Tom são duas casas. Semitom é uma casa. A escala maior sobe sempre assim: tom, tom, semitom, tom, tom, tom, semitom. Em casas: 2, 2, 1, 2, 2, 2, 1.', linha('2 2 1 2 2 2 1', 'tom tom semitom tom tom tom semitom')],
+    ['Faça na 6ª corda', 'A corda solta é Mi: comece nela. Some 2 casas: casa 2. Mais 2: casa 4. Mais 1: casa 5. Mais 2, 2, 2: casas 7, 9 e 11. Mais 1: casa 12, o Mi de novo. Aperte Ouvir e ver, e acompanhe com o dedo.', ...passeio('6-0 6-2 6-4 6-5 6-7 6-9 6-11 6-12')],
+    ['A tônica', 'A primeira nota dá nome à escala e se chama tônica. É a casa: a escala soa pronta quando volta a ela. Se você para uma nota antes, o som fica incompleto, como uma frase cortada no meio. No desenho, é a bolinha cheia.'],
+    ['Começou em outra nota?', 'A receita não muda. Comece na casa 3, que é Sol, e ande 2, 2, 1, 2, 2, 2, 1: você fez a escala de Sol maior.']
+  ], 'Escala maior a partir da casa 1, Fá: 1, 3, 5, 6, 8, 10, 12, 13. Confira as distâncias: 2, 2, 1, 2, 2, 2, 1.'),
+  'escalabraco.posicao': aula('Correr a corda inteira é lento. O jeito de tocar rápido é ficar no lugar e trocar de corda.', [
+    ['Um dedo para cada casa', 'Escolha quatro casas seguidas. O indicador, dedo 1, cuida da primeira; o médio, 2, da segunda; o anelar, 3, da terceira; o mínimo, 4, da quarta. A mão não anda.'],
+    ['Sol maior, passo a passo', 'Ponha o dedo 2 na 6ª corda, casa 3: é o Sol, a tônica. A mão cobre as casas 2 a 5. Toque: 6ª corda, casas 3 e 5. 5ª corda, casas 2, 3 e 5. 4ª corda, casas 2, 4 e 5.', ...passeio('6-3 6-5 5-2 5-3 5-5 4-2 4-4 4-5', '2 4 1 2 4 1 3 4', 0.7)],
+    ['As mesmas notas, com nome', 'G, A, B, C, D, E, F♯, G. São oito notas: uma oitava completa.', ...passeio('6-3 6-5 5-2 5-3 5-5 4-2 4-4 4-5', undefined, 0.5)],
+    ['Como estudar', 'Diga o número do dedo em voz alta. Suba, desça pelo mesmo caminho e pare na tônica. Uma nota por batida, a 60 bpm.']
+  ], 'Por que o Si não é na 6ª corda, casa 7? Porque a mão teria de sair do lugar. Ele também existe na 5ª corda, casa 2, bem embaixo do dedo 1.'),
+  'escalabraco.menor': aula('A escala menor é a dos sons mais sérios. O jeito de percorrer é o mesmo; muda a receita.', [
+    ['A receita da menor', 'Tom, semitom, tom, tom, semitom, tom, tom. Em casas: 2, 1, 2, 2, 1, 2, 2.', linha('2 1 2 2 1 2 2', 'tom semitom tom tom semitom tom tom')],
+    ['Lá menor na casa 5', 'Agora é o dedo 1 que fica na tônica: 6ª corda, casa 5. Toque: 6ª corda, casas 5, 7 e 8. 5ª corda, casas 5, 7 e 8. 4ª corda, casas 5 e 7.', ...passeio('6-5 6-7 6-8 5-5 5-7 5-8 4-5 4-7', '1 3 4 1 3 4 1 3', 0.7)],
+    ['Compare', 'Ouça a maior e, em seguida, a menor, a partir da mesma nota. A diferença está logo na terceira nota: na menor, ela vem uma casa antes.', undefined, notas([45, 47, 49, 50, 52, 54, 56, 57, 45, 47, 48, 50, 52, 53, 55, 57], 0.32)]
+  ], 'Para lembrar com que dedo começar: escala maior, dedo 2 na tônica; escala menor, dedo 1. No resto, um dedo por casa.'),
+  'escalabraco.mudar': aula('Você aprendeu dois desenhos. Com eles já sabe as escalas dos doze tons: basta mudar de casa.', [
+    ['O desenho anda inteiro', 'No violão, o desenho não muda quando você o leva para outra casa. Só o nome muda. O nome é o da tônica, a primeira nota.'],
+    ['Ache a tônica na 6ª corda', 'Fá na casa 1, Sol na 3, Lá na 5, Si na 7, Dó na 8, Ré na 10. Ponha ali o dedo certo e toque o desenho.', noBraco('6-1 6-3 6-5 6-7 6-8 6-10', 12)],
+    ['Dó maior na casa 8', 'É o desenho de Sol maior, cinco casas à frente. O dedo 2 vai para a casa 8.', ...passeio('6-8 6-10 5-7 5-8 5-10 4-7 4-9 4-10', '2 4 1 2 4 1 3 4', 0.55)],
+    ['Na tela de acordes e escalas', 'Em "Como tocar", escolha qualquer tônica e qualquer escala: o desenho, os dedos e a tablatura aparecem prontos.']
+  ], 'Quero Si menor. Menor: dedo 1 na tônica. Si na 6ª corda está na casa 7. Ponho o dedo 1 na casa 7 e toco o desenho da menor.'),
+  'riffs.desenho': aula('A maioria dos riffs de rock e blues sai de cinco notas. Este é o desenho mais usado da guitarra, passo a passo.', [
+    ['De onde vêm as cinco notas', 'Pegue a escala menor e tire a 2ª e a 6ª notas. São justamente as que criam atrito. Em Lá menor, saem o si e o fá. Sobram A, C, D, E e G: a pentatônica menor.', linha('A C D E G', '1 ♭3 4 5 ♭7')],
+    ['Só as duas cordas graves', 'Mão na casa 5. Na 6ª corda, dedo 1 na casa 5 e dedo 4 na casa 8. Na 5ª corda, dedo 1 na casa 5 e dedo 3 na casa 7. Repita até sair sem olhar.', ...passeio('6-5 6-8 5-5 5-7', '1 4 1 3', 0.7)],
+    ['O desenho inteiro', 'São duas notas em cada corda. O dedo 1 fica sempre na casa 5. O outro muda: nas cordas 6, 2 e 1 é o dedo 4, na casa 8; nas cordas 5, 4 e 3 é o dedo 3, na casa 7.', ...passeio('6-5 6-8 5-5 5-7 4-5 4-7 3-5 3-7 2-5 2-8 1-5 1-8', '1 4 1 3 1 3 1 3 1 4 1 4', 0.5)],
+    ['A mesma coisa em tablatura', 'Leia da esquerda para a direita. A linha de baixo é a 6ª corda, a mais grossa.', ...riff('6-5 6-8 5-5 5-7 4-5 4-7 3-5 3-7 2-5 2-8 1-5 1-8', 0.45)]
+  ], 'Truque para decorar: 5 e 8, depois três vezes 5 e 7, depois duas vezes 5 e 8. Diga enquanto toca: "cinco-oito, cinco-sete, cinco-sete, cinco-sete, cinco-oito, cinco-oito".'),
+  'riffs.tom': aula('Aprendido um desenho, você tem a pentatônica de todos os tons. E a mais fácil de todas nem precisa de dedo 1.', [
+    ['O dedo 1 diz o tom', 'A nota da 6ª corda sob o dedo 1 é a tônica. Casa 5, Lá menor. Casa 3, Sol menor. Casa 7, Si menor. Casa 8, Dó menor. Casa 10, Ré menor.', noBraco('6-3 6-5 6-7 6-8 6-10', 12)],
+    ['Mi menor, com cordas soltas', 'Leve o desenho até o começo do braço: as notas do dedo 1 viram cordas soltas. É o tom preferido do rock, porque o Mi grave solto soa enorme.', ...passeio('6-0 6-3 5-0 5-2 4-0 4-2', '0 3 0 2 0 2', 0.6)],
+    ['Combinar com a música', 'Se a música está em Lá menor, use Lá menor. Se está em um tom maior, use a relativa menor, três casas para trás: música em Dó maior, pentatônica de Lá menor.']
+  ], 'A música está em Sol maior. Três casas para trás do Sol é o Mi. Use a pentatônica de Mi menor, com as cordas soltas.'),
+  'riffs.frase': aula('Tocar a escala subindo e descendo ainda não é um riff. Riff é uma frase curta, que se repete e gruda na cabeça.', [
+    ['Poucas notas', 'Use três ou quatro, nas cordas graves. A tônica é a principal: comece nela e volte a ela.'],
+    ['O ritmo é a alma', 'Com uma nota só já dá para fazer um riff, se o ritmo for bom. Bata este com a mão antes de tocar.', bate('T·TT·T··')],
+    ['Deixe um buraco', 'O silêncio faz a cabeça balançar. Ouça: a tônica duas vezes, um espaço, a resposta.', ...riff('6-5 6-5 . 6-8 6-5 . 5-5 .', 0.3)],
+    ['Repita e mude o final', 'Toque a frase três vezes igual. Na quarta, mude o fim. É a receita de milhares de músicas.', ...riff('6-5 6-8 5-5 . 6-5 6-8 5-5 . 6-5 6-8 5-5 . 5-7 5-5 6-8 6-5', 0.28)]
+  ], 'Faça o seu em quatro passos. 1: escolha A, C e D (casas 5, 8 e a 5 da 5ª corda). 2: bata um ritmo curto. 3: encaixe as notas, começando no A. 4: repita três vezes e mude o fim.'),
+  'riffs.tempero': aula('O mesmo riff pode soar como exercício ou como disco. A diferença está em três temperos.', [
+    ['A blue note', 'É uma nota a mais, entre a 4 e a 5 da escala. No desenho da casa 5, fica na 5ª corda, casa 6, entre a 5 e a 7. Passe por ela sem parar: parada, soa errada.', ...passeio('6-5 6-8 5-5 5-6 5-7', '1 4 1 2 3', 0.6)],
+    ['Em um riff', 'Ouça a subida "escorregar" pela blue note.', ...riff('6-5 6-8 5-5 5-6 5-7 . 6-8 6-5', 0.28)],
+    ['Abafar com a palma', 'Encoste a lateral da mão direita nas cordas, junto à ponte, a peça onde elas ficam presas no corpo. O som fica curto e pesado. Chama-se palm mute.'],
+    ['Ligar as notas', 'Toque a primeira e martele a segunda com o dedo, sem tocar de novo com a mão direita: é o hammer-on. A frase fica mais solta.']
+  ], 'Toque o mesmo riff de quatro jeitos: limpo; abafado; com a blue note; com hammer-on da casa 5 para a 7. Grave e escolha o melhor.'),
+  'riffs.ligar': aula('Preso em um desenho só, todo riff fica parecido. O segundo desenho abre a porta para o resto do braço.', [
+    ['Cinco desenhos, as mesmas notas', 'A pentatônica cabe em cinco desenhos que se encaixam como tijolos. A parte de cima de um é a parte de baixo do seguinte.'],
+    ['O segundo desenho', 'Em Lá menor, começa na casa 8. 6ª corda: 8 e 10. 5ª, 4ª corda: 7 e 10. 3ª corda: 7 e 9. 2ª e 1ª: 8 e 10. As notas são as mesmas: A, C, D, E e G.', ...passeio('6-8 6-10 5-7 5-10 4-7 4-10 3-7 3-9 2-8 2-10 1-8 1-10', undefined, 0.45)],
+    ['A ponte entre os dois', 'A casa 8 da 6ª corda está nos dois desenhos. Suba pelo primeiro e, em vez de trocar de corda, deslize o dedo para a casa 10.', ...riff('6-5 6-8 6-10 5-7 5-10 . 5-7 6-10 6-8 6-5', 0.32)],
+    ['Riff em cima, base embaixo', 'Toque o riff grave no primeiro desenho e responda no agudo, com o segundo. Parecem duas guitarras.']
+  ], 'Para achar o segundo desenho em qualquer tom: a primeira nota dele é a segunda do primeiro. Em Lá menor, a casa 8. Em Sol menor, duas casas antes: a casa 6.'),
   'intervalos.nomes': aula('Intervalo é a distância entre duas notas. Quem sabe intervalos entende acordes, escalas e melodias.', [
     ['Conte os semitons', 'Semitom é uma casa. Suba da primeira nota até a segunda e conte as casas.'],
     ['Os cinco que mais importam', 'Terça menor: 3. Terça maior: 4. Quarta justa: 5. Quinta justa: 7. Oitava: 12.', undefined, { grupos: [[48], [51], [48], [52], [48], [53], [48], [55], [48], [60]], passo: 0.5 }],

@@ -11,10 +11,10 @@ npm start          # monta e abre em http://localhost:4173
 npm run rede       # o mesmo, aberto ao celular no mesmo Wi-Fi
 npm test           # teoria, exercícios, ritmo, escuta e progresso
 npm run tipos
-npm run celular    # faz as 141 lições em 320 e 360 pontos, Voltar, microfone e sem internet; fotos em fotos/
+npm run celular    # faz as 150 lições em 320 e 360 pontos, Voltar, microfone e sem internet; fotos em fotos/
 ```
 
-## Estado (28/12/2026, versão 0.5.0)
+## Estado (28/12/2026, versão 0.6.0)
 
 Completo e testado no Chrome com tela de celular simulada. O código fica em https://github.com/jesusgomesea/corda-solta (público). O Jesus escolheu publicar pelo Netlify, configurado em `netlify.toml`: cada envio à `main` atualiza o site, então só envie quando ele pedir. O Jesus testou o curso de violão no celular dele em 28/12/2026, com som e microfone, e funcionou. Teclado e Canto (0.2.0) só foram testados com som simulado. O Jesus disse que um professor validou as lições; a teoria (0.3.0) veio depois disso.
 

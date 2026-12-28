@@ -34,3 +34,11 @@ svg.teclas { display: block; width: max(100%, min(var(--largura), 1000px)); max-
 .destaque { outline: 3px solid var(--texto); outline-offset: 10px; border-radius: 4px; scroll-margin-top: 24px; }
 .fins { width: 100%; max-width: 720px; display: grid; gap: 34px; } .fim-erros { display: grid; gap: 18px; border-top: 1px solid var(--borda); padding-top: 22px; }
 .fim-erros h2 { font-family: var(--titulo); font-stretch: 75%; font-size: 27px; font-weight: 800; } .fim-erros p { font-size: 16px; line-height: 1.45; margin-top: 2px; } .fim-erros strong { font-size: 17px; }
+svg.tab { display: block; width: max(100%, min(var(--largura), 900px)); max-width: calc(var(--largura) * 1.15); }
+svg.tab text { font-size: 15px; font-weight: 700; text-anchor: middle; fill: currentColor; } svg.tab .numero { color: var(--texto-fraco); font-weight: 500; font-size: 13px; } svg.tab .corda { stroke: var(--borda); }
+.casa-tab rect { fill: var(--fundo); } .casa-tab.soando rect { fill: var(--texto); } .casa-tab.soando text { color: var(--fundo); }
+.marca.soando circle { fill: #1b5fc4; stroke: #1b5fc4; } .braco .marca.soando text { color: #fff; }
+.como-dois, .como-tocar, .riff { display: grid; gap: 18px; min-width: 0; } .como-dois { gap: 44px; } .como-tocar > *, .riff > * { min-width: 0; }
+.como-tocar { border-top: 1px solid var(--borda); padding-top: 24px; } .como-tocar p { max-width: 64ch; line-height: 1.5; } .como-tocar h2 { font-family: var(--titulo); font-stretch: 75%; font-size: 32px; font-weight: 800; } .como-tocar h3 { font-size: 20px; margin: 0; }
+.como-opcoes { display: flex; flex-wrap: wrap; gap: 10px 20px; } .como-quadro { display: grid; gap: 20px; min-width: 0; } .riff { gap: 10px; padding-bottom: 14px; }
+.como-tocar .campo { max-width: 360px; }

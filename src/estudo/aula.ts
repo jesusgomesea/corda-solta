@@ -16,3 +16,13 @@ export const linha = (itens: string, graus?: string): Figura => ({ tipo: 'cifras
 export const bate = (toques: string, contagem = '1 e 2 e 3 e 4 e'): Figura => ({ tipo: 'batida', toques, contagem: contagem.split(' ') })
 export const notas = (l: number[], passo = 0.45): Som => ({ grupos: l.map((x) => [x]), passo })
 export const blocos = (cifras: string, passo = 1, base = 48): Som => ({ grupos: cifras.split(' ').map((c) => M.alturas(c, base)), passo })
+const ler = (t: string): (M.Lugar | null)[] => t.split(' ').map((l) => { if (l === '.') return null; const [corda, casa] = l.split('-').map(Number); return { corda, casa } })
+const somDe = (l: (M.Lugar | null)[], passo: number): Som => ({ grupos: l.map((x) => (x ? [M.midiEm(x.corda, x.casa)] : [])), passo })
+/** Escala para ver e ouvir: as notas acendem na ordem. `textos` são os dedos; sem eles, o nome das notas. */
+export function passeio(lugares: string, textos?: string, passo = 0.55): [Figura, Som] {
+  const l = ler(lugares) as M.Lugar[], t = textos?.split(' '), casas = l.map((x) => x.casa), min = Math.min(...casas)
+  const marcas = l.flatMap((x, i) => (l.findIndex((y) => y.corda === x.corda && y.casa === x.casa) === i ? [{ ...x, texto: t?.[i] ?? M.nomeEm(x.corda, x.casa), forte: M.nomeEm(x.corda, x.casa) === M.nomeEm(l[0].corda, l[0].casa) }] : []))
+  return [{ tipo: 'braco', marcas, caminho: l, de: min > 2 ? min - 1 : 0, ate: Math.max(...casas) + 1 }, somDe(l, passo)]
+}
+/** Riff em tablatura; "." é silêncio. */
+export const riff = (lugares: string, passo = 0.3): [Figura, Som] => { const l = ler(lugares); return [{ tipo: 'tab', passos: l }, somDe(l, passo)] }
