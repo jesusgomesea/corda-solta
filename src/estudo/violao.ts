@@ -186,6 +186,7 @@ export const VIOLAO: Unidade[] = [
         { titulo: 'Mão esquerda', texto: 'Polegar atrás do braço. Aperte com a ponta do dedo, bem perto do traste e sem ficar em cima dele.' },
         { titulo: 'Quando doer', texto: 'Ponta do dedo sensível é normal no começo. Dor no punho ou formigamento não é: pare, descanse e reveja a postura. Se continuar, procure um profissional de saúde.' }
       ], exercicios: (r) => [
+        verdade('Unhas compridas na mão esquerda atrapalham os acordes.', true, 'Elas não deixam a ponta do dedo apertar a corda em pé.'),
         escolha(r, 'Onde apertar para o som sair limpo?', 'Perto do traste, sem subir nele', ['Em cima do traste', 'No meio da casa, com força', 'Perto do traste de trás']),
         escolha(r, 'De onde vem o movimento da batida?', 'Do punho', ['Do ombro', 'Dos dedos', 'Do cotovelo travado']),
         pares(r, 'Ligue o dedo da mão direita à letra.', [['Polegar', 'p'], ['Indicador', 'i'], ['Médio', 'm'], ['Anelar', 'a']]),
@@ -225,6 +226,7 @@ export const VIOLAO: Unidade[] = [
       { id: 'acordes.troca', titulo: 'Trocar sem parar', ideias: [
         { titulo: 'Mover menos', texto: 'Dedo-guia desliza na mesma corda. Dedo pivô não sai do lugar. E a forma se monta no ar: pouse todos os dedos juntos.' }
       ], exercicios: (r) => [
+        escolha(r, 'De E para Am, o desenho dos dedos…', 'é o mesmo, uma corda para o lado', ['muda por completo', 'vira uma pestana']), verdade('Levantar bem os dedos deixa a troca mais rápida.', false, 'Quanto mais perto das cordas eles ficam, menor o caminho.'),
         pares(r, 'Ligue a ideia ao que ela faz.', [['Dedo-guia', 'desliza na mesma corda'], ['Dedo pivô', 'fica parado'], ['Forma no ar', 'todos pousam juntos']], 3),
         escolha(r, 'Quantas trocas por minuto bastam para músicas lentas?', '30', ['10', '60', '100']),
         escolha(r, 'Um trecho de dois segundos trava. O que estudar?', 'Só esses dois segundos', ['A música inteira de novo', 'Outra música', 'Mais rápido']),
@@ -265,6 +267,7 @@ export const VIOLAO: Unidade[] = [
         { titulo: 'Pouco e todo dia', texto: 'Vinte minutos por dia rendem mais do que duas horas no domingo. Use metrônomo: comece em 60, suba 4 depois de três vezes sem erro e desça 8 depois de dois erros.' },
         { titulo: 'Grave-se', texto: 'O ouvido percebe o que a mão esconde. Grave uma vez por semana e compare com a anterior.' }
       ], exercicios: (r) => [
+        escolha(r, 'Para que serve se gravar?', 'Ouvir o que não se percebe tocando', ['Tocar mais alto', 'Evitar o metrônomo', 'Gastar menos as cordas']),
         escolha(r, 'Você tocou três vezes sem erro a 60 bpm. E agora?', 'Suba para 64', ['Suba para 80', 'Fique em 60', 'Desligue o metrônomo']),
         escolha(r, 'Errou duas vezes a 72 bpm. O que fazer?', 'Desça para 64', ['Suba para 76', 'Repita dez vezes', 'Pule o trecho']),
         montar(r, 'Monte uma rotina de 30 minutos.', ['afinar e aquecer', 'trocas de acorde', 'batida da semana', 'uma música inteira']),
@@ -487,6 +490,7 @@ export const VIOLAO: Unidade[] = [
         { titulo: 'Ligados, bend e vibrato', texto: 'No hammer-on, a força vem da velocidade do dedo. No bend, empurre com o dedo 3 apoiado no 2 e no 1, e compare com a nota-alvo. O vibrato é regular, do punho.' },
         { titulo: 'Palm mute', texto: 'Apoie a lateral da mão direita nas cordas, junto à ponte. No violão de aço prefira bends de meio tom; no nylon, vibrato na direção da corda.' }
       ], exercicios: (r) => [
+        escolha(r, 'No pull-off, o que faz a segunda nota soar?', 'O dedo puxa a corda ao sair', ['Uma nova palhetada', 'A mão direita abafa', 'O volume sobe']), verdade('No palm mute, quanto mais longe da ponte, mais abafado o som.', true, 'Bem na ponte ele quase não abafa; avançando sobre as cordas, a nota some.'),
         pares(r, 'Ligue a técnica ao gesto.', [['Hammer-on', 'martelar perto do traste'], ['Pull-off', 'puxar ao soltar'], ['Bend', 'empurrar a corda'], ['Palm mute', 'palma junto à ponte']]),
         escolha(r, 'Como conferir se o bend chegou na nota?', 'Tocar antes a nota-alvo e comparar', ['Olhar a casa', 'Empurrar até o fim', 'Usar mais volume']),
         escolha(r, 'O vibrato vem de um movimento…', 'regular do punho', ['rápido do dedo', 'do ombro', 'aleatório']),
@@ -596,6 +600,7 @@ export const VIOLAO: Unidade[] = [
         { titulo: 'O ciclo espontâneo', texto: 'Quando a música acaba e o momento continua, a banda precisa de um ciclo que todos sabem: VIm – IV – I – V, por exemplo.' },
         { titulo: 'Um ensaio que rende', texto: 'Afine e passe o som, combine tons e intensidade, ensaie só começos, finais e transições, e deixe o repertório corrido para o fim.' }
       ], exercicios: (r) => [
+        escolha(r, 'Que trechos merecem mais repetição no ensaio?', 'Começos, finais e transições', ['Só os refrões', 'Só os solos', 'A música inteira, sempre']),
         montar(r, 'Monte o ensaio.', ['passar o som', 'combinar tons', 'começos e finais', 'repertório corrido']),
         escolha(r, 'O baixo segue que nota em D/F♯?', 'F♯', ['D', 'A', 'E']),
         escolha(r, 'Que notas o teclado pode segurar sob todos os acordes do tom?', 'Tônica e quinta', ['Terça e sétima', 'Todas', 'Segunda menor']),

@@ -1,5 +1,6 @@
 // Os três cursos. Site e gravador usam estes mesmos arquivos: mude aqui, no gravador, e rode `npm run site`.
 import { CANTO } from './canto'
+import { comInstrumento, type Exercicio, type Sorte } from './exercicios'
 import type { Licao, Unidade } from './pecas'
 import { TECLADO } from './teclado'
 import { VIOLAO } from './violao'
@@ -11,16 +12,18 @@ export interface Curso {
   id: IdCurso; nome: string; modulos: Modulo[]; unidades: Unidade[]
   /** Som das perguntas. */
   timbre: 'corda' | 'tecla'
+  /** O que é preciso ter para praticar. Sem isto, como no canto, basta a pessoa. */
+  pratica?: string
   /** O botão de quem não pode tocar ou cantar agora. */
   agoraNao: string
 }
 export const CURSOS: Curso[] = [
-  { id: 'violao', nome: 'Violão e guitarra', timbre: 'corda', agoraNao: 'Estou sem o instrumento', unidades: VIOLAO, modulos: [
+  { id: 'violao', nome: 'Violão e guitarra', timbre: 'corda', pratica: 'violão ou guitarra', agoraNao: 'Estou sem o instrumento', unidades: VIOLAO, modulos: [
     { n: 1, titulo: 'Primeiros passos', resumo: 'O som, o ritmo, as notas no braço e como ler o que está escrito.' },
     { n: 2, titulo: 'Tocar', resumo: 'Os primeiros acordes, as batidas, os dedilhados e a pestana.' },
     { n: 3, titulo: 'Entender a música', resumo: 'Intervalos, escalas, como nascem os acordes e por que eles combinam.' },
     { n: 4, titulo: 'Ir além', resumo: 'O braço inteiro, blues, improviso, harmonia avançada e tocar em banda.' }] },
-  { id: 'teclado', nome: 'Teclado', timbre: 'tecla', agoraNao: 'Estou sem o teclado', unidades: TECLADO, modulos: [
+  { id: 'teclado', nome: 'Teclado', timbre: 'tecla', pratica: 'teclado', agoraNao: 'Estou sem o teclado', unidades: TECLADO, modulos: [
     { n: 1, titulo: 'Teoria', resumo: 'As teclas, o ritmo e as duas claves.' },
     { n: 2, titulo: 'Iniciante', resumo: 'A posição das mãos, os primeiros acordes e a primeira escala.' },
     { n: 3, titulo: 'Médio', resumo: 'Inversões, tons, acompanhamento e acordes com sétima.' },
@@ -35,3 +38,13 @@ export const TRILHA: Unidade[] = CURSOS.flatMap((c) => c.unidades)
 export const LICOES: Licao[] = TRILHA.flatMap((u) => u.licoes)
 export const licaoDe = (id: string) => LICOES.find((l) => l.id === id)
 export const cursoDa = (licao: string) => CURSOS.find((c) => c.unidades.some((u) => u.licoes.some((l) => l.id === licao)))
+
+/** Exercícios de uma lição. A aula funciona inteira sem instrumento: quem tem um liga `tem` e ganha também a prática. */
+export function exerciciosDa(licao: string, r: Sorte, tem: boolean): Exercicio[] {
+  const l = licaoDe(licao)!, todos = l.exercicios(r)
+  if (tem || !cursoDa(licao)?.pratica) return todos
+  const lista = todos.filter((e) => !comInstrumento(e)), chave = (e: Exercicio) => e.pergunta + JSON.stringify(e.som ?? '') + JSON.stringify(e.figura ?? ''), vistos = new Set(lista.map(chave))
+  // Onde a prática fazia falta, entram outras perguntas da mesma lição.
+  for (let i = 0; lista.length < 6 && i < 6; i++) for (const e of l.exercicios(r)) if (lista.length < 6 && !comInstrumento(e) && !vistos.has(chave(e))) { vistos.add(chave(e)); lista.push(e) }
+  return lista
+}

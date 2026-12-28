@@ -4,7 +4,7 @@ import { abrirQuadro } from '../dialogo'
 import { el, lerGuardado, guardar } from '../dom'
 import { alguns, comInstrumento, embaralhar, sorteDe } from '../estudo/exercicios'
 import * as P from '../estudo/progresso'
-import { CURSOS, licaoDe, type IdCurso, type Unidade } from '../estudo/trilha'
+import { CURSOS, exerciciosDa, licaoDe, type IdCurso, type Unidade } from '../estudo/trilha'
 import { icone } from '../icones'
 import { abrirLicao, type Passo, type PedidoLicao } from './licao'
 
@@ -19,6 +19,8 @@ export function telaCaminho(ap: Aparelho) {
   const elemento = el('div', { className: 'tela trilha' })
   let p = lerProgresso()
   let curso = CURSOS.find((c) => c.id === lerGuardado<IdCurso>('curso', 'violao')) ?? CURSOS[0]
+  /** Que instrumentos a pessoa tem à mão. O normal é nenhum: a aula não depende disso. */
+  let tenho = lerGuardado<Partial<Record<IdCurso, boolean>>>('tenhoInstrumento', {})
   /** Módulo aberto em cada curso. */
   let modulos = lerGuardado<Partial<Record<IdCurso, number>>>('modulos', {})
   const moduloDa = (id?: string) => curso.unidades.find((u) => u.licoes.some((l) => l.id === id))?.modulo ?? 1
@@ -37,7 +39,7 @@ export function telaCaminho(ap: Aparelho) {
     const novato = !Object.keys(p.licoes).length && !p.abertas.length, comecou = doCurso.some((l) => P.feita(p, l.id))
     const m = curso.modulos.find((x) => x.n === (modulos[curso.id] ?? moduloDa(prox?.id))) ?? curso.modulos[0]
     elemento.replaceChildren(
-      novato ? el('header', { className: 'abertura' }, el('h1', {}, 'Aprenda música, uma lição curta por vez'), el('p', {}, 'Violão, guitarra, teclado e canto. De graça, sem cadastro.')) : painel(r, agora),
+      novato ? el('header', { className: 'abertura' }, el('h1', {}, 'Aprenda música, uma lição curta por vez'), el('p', {}, 'Violão, guitarra, teclado e canto. De graça, sem cadastro e sem precisar de instrumento.')) : painel(r, agora),
       el('div', { className: 'segmentos cursos', role: 'group', 'aria-label': 'Curso' }, ...CURSOS.map((c) => el('button', { 'aria-pressed': String(c === curso), 'data-curso': c.id, onclick: () => { curso = c; guardar('curso', c.id); atualizar() } }, c.nome))),
       el('div', { className: 'acoes' },
         prox && el('button', { className: 'principal', 'data-continuar': true, onclick: () => { escolherModulo(moduloDa(prox.id)); comecar(prox.id) } }, comecou ? `Continuar: ${licaoDe(prox.id)!.titulo}` : 'Começar do zero'),
@@ -47,7 +49,13 @@ export function telaCaminho(ap: Aparelho) {
         return el('button', { 'aria-current': String(x.n === m.n), 'data-modulo': x.n, onclick: () => { escolherModulo(x.n); atualizar() } }, el('small', {}, 'Módulo'), el('strong', {}, String(x.n)), el('span', { className: 'fio', role: 'img', 'aria-label': `${n} de ${l.length} lições feitas` }, el('i', { style: `width:${(n / l.length) * 100}%` })))
       })),
       el('header', { className: 'modulo' }, el('h2', {}, m.titulo), el('p', {}, m.resumo), !comecou && m.n > 1 && el('p', { className: 'nota' }, 'Este módulo está aberto, mas supõe o que vem nos anteriores.')),
-      ...unidades(m.n, agora))
+      ...unidades(m.n, agora),
+      ...(curso.pratica ? [praticar(curso.pratica)] : []))
+  }
+
+  function praticar(nome: string) {
+    const c = el('input', { type: 'checkbox', checked: !!tenho[curso.id], onchange: () => { tenho = { ...tenho, [curso.id]: c.checked }; guardar('tenhoInstrumento', tenho) } })
+    return el('label', { className: 'praticar' }, c, el('span', {}, el('strong', {}, `Tenho ${nome}`), el('small', {}, 'Acrescenta exercícios para tocar junto. Sem isso, a aula funciona do mesmo jeito.')))
   }
 
   function painel(r: ReturnType<typeof P.resumo>, agora: Date) {
@@ -86,7 +94,7 @@ export function telaCaminho(ap: Aparelho) {
       return l
     })
   }
-  const passosDe = (id: string): Passo[] => licaoDe(id)!.exercicios(novaSorte()).map((exercicio) => ({ exercicio, licao: id }))
+  const passosDe = (id: string): Passo[] => exerciciosDa(id, novaSorte(), !!tenho[curso.id]).map((exercicio) => ({ exercicio, licao: id }))
   const semTocar = (l: Passo[]) => l.filter((x) => !comInstrumento(x.exercicio) && x.exercicio.tipo !== 'ritmo')
   function fim(titulo: string, texto: string, pontos: number): Node[] {
     const r = P.resumo(p, new Date())

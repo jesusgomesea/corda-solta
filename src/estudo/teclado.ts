@@ -99,6 +99,7 @@ export const TECLADO: Unidade[] = [
         { titulo: 'Junte devagar', texto: 'Primeiro a direita sozinha, depois a esquerda sozinha. Só então as duas, na metade da velocidade.' },
         { titulo: 'Ache os encontros', texto: 'Antes de tocar, olhe em que tempos as mãos caem juntas. Esses pontos seguram o resto.', figura: batida('T·TTT·TT') }
       ], exercicios: (r) => [
+        verdade('Tocar as duas mãos na velocidade final desde o começo ensina mais rápido.', false, 'O erro também se aprende. Devagar, as mãos gravam o certo.'),
         montar(r, 'Em que ordem juntar as mãos?', ['direita sozinha', 'esquerda sozinha', 'as duas, devagar', 'na velocidade certa']),
         ritmo('A direita desta música.', 'T·TTT·TT', 66), ritmo('A esquerda: só no 1 e no 3.', 'T···T···', 66),
         escolha(r, 'Direita: 1, 2, "e", 3. Esquerda: 1 e 3. Onde elas caem juntas?', 'No 1 e no 3', ['Só no 1', 'No 2 e no "e"', 'Em todos']),

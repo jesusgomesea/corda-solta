@@ -93,6 +93,8 @@ try {
   if (parte !== 'geral') {
     // Todas as lições do módulo abertas, e cada uma do começo ao fim, na tela mais comum e na menor.
     const ids = await js(`(() => { document.querySelector('[data-curso="${parte.split('-')[0]}"]').click(); document.querySelector('[data-modulo="${parte.split('-')[1]}"]').click(); return [...document.querySelectorAll('.no')].map((b) => b.dataset.licao) })()`)
+    // Com a prática ligada, para passar também pelos exercícios de tocar.
+    await js(`localStorage.setItem('cordasolta.tenhoInstrumento', '{"violao":true,"teclado":true}')`)
     await js(`localStorage.setItem('cordasolta.estudo', JSON.stringify({ meta: 30, dias: {}, abertas: [], licoes: Object.fromEntries(${JSON.stringify(ids)}.map((k) => [k, { vezes: 1, melhor: 1, nivel: 0, ultima: '2026-01-01' }])) }))`)
     await abrirSite()
     const vistos = new Set()
@@ -142,6 +144,12 @@ try {
     const ritmo = await js(`(async () => { const q = (s) => document.querySelector('.licao ' + s); q('[data-comecar]').click(); let antes = null; for (let i = 0; i < 2500 && !q('.licao-rodape').dataset.estado; i++) { const a = q('.batida .agora'); if (a && a !== antes && !a.classList.contains('passa')) q('.bater').dispatchEvent(new PointerEvent('pointerdown')); antes = a; await new Promise((r) => setTimeout(r, 6)) } return q('.licao-rodape').dataset.estado + ' ' + q('.licao-recado').textContent })()`)
     conferir('bater no tempo é aceito', ritmo.startsWith('certo'), ritmo)
     await js('history.back()'); await dormir(300); await tocar('dialog .principal'); await dormir(300)
+
+    // Sem instrumento, a aula não pede para tocar; quem tem, liga
+    const tipos = async () => { const v = new Set(); await js(`document.querySelector('[data-licao="sons.cordas"]').click()`); await dormir(150); for (let i = 0; i < 160; i++) { v.add(await js(`document.querySelector('.licao .exercicio')?.classList[1] ?? ''`)); if (await js(RESPONDER) === 'fim') break } await js(`document.querySelector('.licao-seguir').click()`); await dormir(300); return v }
+    conferir('sem instrumento, nada pede para tocar', !(await tipos()).has('tocar'))
+    await tocar('.praticar input'); await foto('praticar')
+    conferir('ligar a prática acrescenta os exercícios', (await tipos()).has('tocar'))
 
     // Microfone: abre só quando pedido e é solto ao sair
     await js(`(() => { window.__trilhas = []; const antes = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = async (r) => { const ctx = new AudioContext(), s = ctx.createMediaStreamDestination(), g = ctx.createGain(); g.gain.value = .2; g.connect(s); for (let h = 1; h < 7; h++) { const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = 82.407 * h; v.gain.value = 1 / h ** 1.4; o.connect(v).connect(g); o.start() } window.__pedido = r; __trilhas.push(...s.stream.getTracks()); return s.stream } })()`)

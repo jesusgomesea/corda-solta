@@ -6,7 +6,7 @@ import * as M from '../src/estudo/musica'
 import * as P from '../src/estudo/progresso'
 import { conferirRitmo, instantes } from '../src/estudo/ritmo'
 import { corda, tecla } from '../src/estudo/som'
-import { CURSOS, LICOES, TRILHA as TUDO, cursoDa } from '../src/estudo/trilha'
+import { CURSOS, LICOES, TRILHA as TUDO, cursoDa, exerciciosDa } from '../src/estudo/trilha'
 
 // ---------- teoria, conferida com as tabelas e os gabaritos da apostila
 test('escalas maiores, com a letra certa em cada nota', () => {
@@ -96,6 +96,14 @@ test('todo exercício de toda lição tem resposta, em cem sorteios', () => {
   }
 })
 
+test('sem instrumento, toda aula continua completa', () => {
+  for (const l of LICOES) for (let s = 1; s <= 30; s++) {
+    const sem = exerciciosDa(l.id, sorteDe(s * 7919), false), com = exerciciosDa(l.id, sorteDe(s * 7919), true)
+    if (cursoDa(l.id)!.pratica) assert.ok(sem.every((e) => e.tipo !== 'tocar' && e.tipo !== 'missao'), l.id)
+    assert.ok(sem.length >= 5, `${l.id}: só ${sem.length}`); assert.ok(com.length >= 5, l.id)
+    assert.ok(!sem.some((e) => /no seu teclado|no seu instrumento/i.test(e.pergunta)), l.id)
+  }
+})
 test('figuras do teclado cabem no desenho', () => {
   for (const l of LICOES) for (const f of [...l.ideias.map((i) => i.figura), ...Array.from({ length: 20 }, (_, k) => l.exercicios(sorteDe(k * 977 + 3))).flat().map((e) => e.figura)]) if (f?.tipo === 'teclas') assert.ok(!M.ehPreta(f.de ?? 60) && !M.ehPreta(f.ate ?? 72) && f.marcas.every((m) => m.midi >= (f.de ?? 60) && m.midi <= (f.ate ?? 72)), `${l.id} ${JSON.stringify(f)}`)
 })
