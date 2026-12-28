@@ -1,0 +1,346 @@
+// Uma lição, do começo ao fim: explica, pergunta, corrige e repete o que foi errado.
+import { acharFrequencia } from '../estudo/afinador'
+import { perguntar, temDialogo } from '../dialogo'
+import { el } from '../dom'
+import { acordeSoa, notasNoSom } from '../estudo/escuta'
+import { acorde, braco, desenhar } from '../estudo/desenhos'
+import { comInstrumento, corrigir, embaralhar, respostaCerta, type Exercicio, type Resposta, type Sorte } from '../estudo/exercicios'
+import { mod12, nomeEm, type Forma, type Lugar } from '../estudo/musica'
+import { conferirRitmo, instantes } from '../estudo/ritmo'
+import type { Sons } from '../estudo/som'
+import type { Ideia } from '../estudo/trilha'
+import { icone } from '../icones'
+import type { Microfone } from '../microfone'
+
+export interface Passo { exercicio: Exercicio; /** Lição de onde veio. */ licao: string }
+export interface Resultado { /** Parte acertada de primeira, no total e por lição. */ acerto: number; porLicao: Record<string, number> }
+export interface PedidoLicao {
+  titulo: string
+  ideias: Ideia[]
+  passos: Passo[]
+  /** Na prova, erro não volta no fim. */
+  prova?: boolean
+  sorte: Sorte
+  /** Tela do fim. Recebe o resultado e devolve o que mostrar. */
+  fim(r: Resultado): Node[]
+  sair(): void
+}
+/** O que cada tipo de exercício entrega para a lição. */
+interface Vez {
+  corpo: Node[]
+  /** Resposta pronta para conferir, ou null. */
+  pronta?(): boolean
+  conferir?(): { certo: boolean; recado?: string }
+  tecla?(e: KeyboardEvent): boolean
+  soltar?(): void
+}
+
+/** `tentarSair` pergunta antes, se já há o que perder: serve ao X, ao Esc e ao botão Voltar do celular. */
+export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { elemento: HTMLElement; tentarSair(): Promise<boolean> } {
+  const fila: Passo[] = [...pedido.passos]
+  const total = fila.length + pedido.ideias.length
+  const primeiras = new Map<Passo, boolean>()
+  let ideia = 0, feitos = 0, vez: Vez | null = null, fase: 'ideia' | 'responde' | 'corrigido' | 'fim' = 'ideia'
+  let quadro = 0, correcao = 0
+  const barra = el('i', {})
+  const corpo = el('div', { className: 'licao-corpo' })
+  const recado = el('div', { className: 'licao-recado', role: 'status' })
+  const botao = el('button', { className: 'principal licao-seguir', onclick: () => seguir() }, 'Continuar')
+  const pular = el('button', { className: 'licao-pular', hidden: true, onclick: () => semInstrumento() }, 'Estou sem o instrumento')
+  const rodape = el('footer', { className: 'licao-rodape' }, recado, el('div', { className: 'fila' }, pular, botao))
+  const elemento = el('section', { className: 'licao', 'aria-label': pedido.titulo },
+    el('header', {}, el('button', { className: 'so-icone', title: 'Sair da lição (Esc)', 'aria-label': 'Sair da lição', onclick: () => void sair() }, icone('fechar')),
+      el('div', { className: 'licao-barra', role: 'progressbar', 'aria-label': 'Andamento da lição' }, barra), el('small', {}, pedido.titulo)), corpo, rodape)
+
+  const ouvir = (som: NonNullable<Exercicio['som']>) => el('button', { className: 'licao-ouvir', title: 'Ouvir (O)', 'data-ouvir': true, onclick: () => void sons.tocar(som) }, icone('som'), 'Ouvir')
+  const andar = () => { barra.style.width = `${(feitos / Math.max(1, total)) * 100}%` }
+
+  /** Encerra o que estiver soando, contando ou escutando. Toda troca de passo e toda saída passam por aqui. */
+  function calar() {
+    clearTimeout(correcao)
+    vez?.soltar?.()
+    vez = null
+    sons.parar()
+  }
+  function fechar() { calar(); mic.fechar(); fase = 'fim'; pedido.sair() }
+
+  function mostrarIdeia() {
+    calar()
+    const x = pedido.ideias[ideia]
+    fase = 'ideia'
+    recado.replaceChildren(); rodape.dataset.estado = ''
+    corpo.scrollTop = 0
+    corpo.replaceChildren(el('div', { className: 'ideia' }, el('h1', {}, x.titulo), el('p', {}, x.texto), x.figura && el('div', { className: 'figura' }, desenhar(x.figura)), x.som && ouvir(x.som)))
+    botao.textContent = 'Continuar'; botao.disabled = botao.hidden = false; pular.hidden = true
+    andar()
+    if (x.som) void sons.tocar(x.som)
+  }
+
+  function mostrarExercicio() {
+    calar()
+    const { exercicio: e } = fila[0]
+    fase = 'responde'
+    vez = montarVez(e)
+    recado.replaceChildren(); rodape.dataset.estado = ''
+    // Nestes, a figura é a própria resposta, ou já é desenhada pelo exercício.
+    const figura = e.figura && e.tipo !== 'ritmo' && el('div', { className: 'figura' }, desenhar(e.figura))
+    // Ouvir a resposta antes de responder estragaria a pergunta de desenhar.
+    const som = e.som && e.tipo !== 'desenhar' && e.tipo !== 'montar' && ouvir(e.som)
+    corpo.scrollTop = 0
+    corpo.replaceChildren(el('div', { className: `exercicio ${e.tipo}` }, el('h2', {}, e.pergunta), figura, som, ...vez.corpo))
+    botao.textContent = vez.conferir ? 'Conferir' : 'Pular'
+    pular.hidden = !comInstrumento(e)
+    botao.hidden = e.tipo === 'pares' // confere sozinho, a cada par
+    conferirPronta(); andar()
+    if (som) void sons.tocar(e.som!)
+  }
+  const conferirPronta = () => { if (fase === 'responde') botao.disabled = !!vez?.conferir && !vez.pronta?.() }
+
+  function corrigido(certo: boolean, texto?: string, vale = true) {
+    if (fase !== 'responde') return
+    const passo = fila[0], e = passo.exercicio
+    calar()
+    fase = 'corrigido'
+    if (vale && !primeiras.has(passo)) primeiras.set(passo, certo)
+    rodape.dataset.estado = certo ? 'certo' : 'errado'
+    const resposta = !certo && respostaCerta(e)
+    recado.replaceChildren(el('strong', {}, certo ? 'Certo!' : resposta ? `Resposta: ${resposta}` : 'Quase.'), ...[texto ?? '', e.porque ?? ''].filter(Boolean).map((t) => el('p', {}, t)))
+    fila.shift()
+    if (certo || pedido.prova || !vale) feitos++
+    else fila.push(passo) // volta no fim, até acertar
+    botao.textContent = 'Continuar'; botao.disabled = botao.hidden = false; pular.hidden = true
+    andar()
+    sons.sinal(certo)
+    for (const b of corpo.querySelectorAll<HTMLElement>('button:not([data-ouvir]), .alvo')) b.style.pointerEvents = 'none'
+    if (e.som && (e.tipo === 'desenhar' || e.tipo === 'montar')) correcao = window.setTimeout(() => void sons.tocar(e.som!), 350)
+  }
+
+  function seguir() {
+    if (fase === 'fim') return fechar()
+    if (fase === 'ideia') { ideia++; feitos++; return ideia < pedido.ideias.length ? mostrarIdeia() : proximo() }
+    if (fase === 'corrigido') return proximo()
+    if (!vez) return
+    if (!vez.conferir) return corrigido(true, undefined, false) // pular: não conta nem a favor nem contra
+    if (!vez.pronta?.()) return
+    const r = vez.conferir()
+    corrigido(r.certo, r.recado)
+  }
+  function semInstrumento() {
+    const antes = fila.length
+    for (let i = fila.length - 1; i >= 0; i--) if (comInstrumento(fila[i].exercicio)) fila.splice(i, 1)
+    feitos += antes - fila.length
+    proximo()
+  }
+  function proximo() { if (fila.length) mostrarExercicio(); else terminar() }
+
+  function terminar() {
+    calar()
+    fase = 'fim'
+    const porLicao: Record<string, [number, number]> = {}
+    for (const [p, certo] of primeiras) { const x = porLicao[p.licao] ??= [0, 0]; x[1]++; if (certo) x[0]++ }
+    const notas = [...primeiras.values()]
+    const acerto = notas.length ? notas.filter(Boolean).length / notas.length : 1
+    feitos = total; andar()
+    recado.replaceChildren(); rodape.dataset.estado = ''
+    corpo.replaceChildren(...pedido.fim({ acerto, porLicao: Object.fromEntries(Object.entries(porLicao).map(([k, [c, t]]) => [k, c / t])) }))
+    botao.textContent = 'Voltar à trilha'; botao.disabled = false; pular.hidden = true
+  }
+  async function sair(): Promise<boolean> {
+    if (fase !== 'fim' && feitos > 0 && !await perguntar({ titulo: 'Sair da lição?', texto: 'O que você fez nesta lição não fica guardado.', sim: 'Sair' })) return false
+    fechar()
+    return true
+  }
+
+  // ---------- cada tipo de exercício
+  function montarVez(e: Exercicio): Vez {
+    switch (e.tipo) {
+      case 'escolha': {
+        let escolhida = -1
+        const botoes = e.opcoes.map((o, i) => el('button', { className: 'opcao', 'aria-pressed': 'false', onclick: () => por(i) }, el('kbd', {}, String(i + 1)), el('span', {}, o)))
+        const por = (i: number) => { if (fase !== 'responde' || !botoes[i]) return; escolhida = i; botoes.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); conferirPronta() }
+        return { corpo: [el('div', { className: `opcoes${e.opcoes.every((o) => o.length < 14) ? ' curtas' : ''}` }, ...botoes)], pronta: () => escolhida >= 0, tecla: (k) => { const i = Number(k.key) - 1; if (!(i >= 0 && i < botoes.length)) return false; por(i); return true },
+          conferir: () => { const certo = corrigir(e, escolhida); botoes[e.certa].classList.add('certa'); if (!certo) botoes[escolhida].classList.add('errada'); return { certo } } }
+      }
+      case 'montar': {
+        const postas: number[] = []
+        const linha = el('div', { className: 'pecas postas', 'aria-label': 'Sua resposta' }), banco = el('div', { className: 'pecas', 'aria-label': 'Peças' })
+        const redesenhar = () => {
+          linha.replaceChildren(...postas.map((k, i) => el('button', { className: 'peca', onclick: () => { if (fase === 'responde') { postas.splice(i, 1); redesenhar() } } }, e.pecas[k])))
+          banco.replaceChildren(...e.pecas.map((p, k) => el('button', { className: 'peca', disabled: postas.includes(k), onclick: () => { if (fase === 'responde') { postas.push(k); redesenhar() } } }, p)))
+          conferirPronta()
+        }
+        redesenhar()
+        const resposta = () => postas.map((k) => e.pecas[k])
+        return { corpo: [linha, banco], pronta: () => postas.length === e.certa.length, conferir: () => ({ certo: corrigir(e, resposta()) }),
+          tecla: (k) => { if (k.key === 'Backspace') { postas.pop(); redesenhar(); return true } const i = Number(k.key) - 1; if (!(i >= 0 && i < e.pecas.length) || postas.includes(i)) return false; postas.push(i); redesenhar(); return true } }
+      }
+      case 'pares': {
+        const lista = e.pares // o tipo se perde dentro da função
+        let sel: { lado: 0 | 1; i: number } | null = null, erros = 0, ligados = 0
+        const direita = embaralhar(pedido.sorte, lista.map((_, i) => i)), esquerda = embaralhar(pedido.sorte, lista.map((_, i) => i))
+        const criar = (lado: 0 | 1, i: number) => { const b: HTMLButtonElement = el('button', { className: 'opcao', 'aria-pressed': 'false', 'data-par': `${lado}-${i}`, onclick: () => tocarPar(lado, i, b) }, el('span', {}, lista[i][lado])); return b }
+        const bs: Record<string, HTMLButtonElement> = {}
+        const colunas = [esquerda, direita].map((ordem, lado) => el('div', {}, ...ordem.map((i) => (bs[`${lado}-${i}`] = criar(lado as 0 | 1, i)))))
+        function tocarPar(lado: 0 | 1, i: number, b: HTMLButtonElement) {
+          if (fase !== 'responde') return
+          if (!sel || sel.lado === lado) { for (const x of Object.values(bs)) x.setAttribute('aria-pressed', 'false'); sel = { lado, i }; b.setAttribute('aria-pressed', 'true'); return }
+          const outro = bs[`${sel.lado}-${sel.i}`], certo = sel.i === i
+          sel = null
+          outro.setAttribute('aria-pressed', 'false')
+          if (!certo) { erros++; for (const x of [b, outro]) { x.classList.add('errada'); setTimeout(() => x.classList.remove('errada'), 500) } return }
+          for (const x of [b, outro]) { x.classList.add('certa'); x.disabled = true }
+          if (++ligados === lista.length) corrigido(erros === 0, erros ? `${erros} ${erros === 1 ? 'tentativa errada' : 'tentativas erradas'} antes de acertar.` : undefined)
+        }
+        return { corpo: [el('div', { className: 'ligar-pares' }, ...colunas)], pronta: () => false, conferir: () => ({ certo: false }) }
+      }
+      case 'braco': {
+        let escolhido: Lugar | null = null
+        const caixa = el('div', { className: 'figura clicavel' })
+        const redesenhar = (certos: Lugar[] = []) => { const onde = caixa.querySelector('.rolavel')?.scrollLeft; caixa.replaceChildren(braco({ ate: e.ate, corda: e.corda, marcas: [...certos.map((l) => ({ ...l, texto: nomeEm(l.corda, l.casa), forte: true })), ...(escolhido && !certos.some((c) => c.corda === escolhido!.corda && c.casa === escolhido!.casa) ? [{ ...escolhido, texto: fase === 'responde' && !certos.length ? '?' : nomeEm(escolhido.corda, escolhido.casa) }] : [])], aoClicar: (l) => { if (fase === 'responde') { escolhido = l; redesenhar(); conferirPronta() } } })); if (onde !== undefined) { caixa.dataset.fixo = '1'; const r = caixa.querySelector('.rolavel')!; r.scrollLeft = onde } }
+        redesenhar()
+        return { corpo: [caixa], pronta: () => !!escolhido, conferir: () => { const certo = corrigir(e, escolhido!); redesenhar(e.certos); return { certo } } }
+      }
+      case 'desenhar': {
+        let forma: Forma = [0, 0, 0, 0, 0, 0]
+        const caixa = el('div', { className: 'figura clicavel' })
+        const redesenhar = (f = forma) => caixa.replaceChildren(acorde(f, { aoClicar: (c, casa) => {
+          if (fase !== 'responde') return
+          const i = 6 - c
+          forma = forma.map((x, k) => (k !== i ? x : casa === 0 ? (x === -1 ? 0 : -1) : x === casa ? 0 : casa))
+          redesenhar()
+        } }))
+        redesenhar()
+        return { corpo: [caixa, el('p', { className: 'nota' }, 'Toque nas casas. Em cima da corda, alterne entre solta (○) e sem tocar (×).')], pronta: () => true, conferir: () => { const certo = corrigir(e, forma as Resposta); if (!certo) redesenhar(e.forma); return { certo } } }
+      }
+      case 'ritmo': return vezRitmo(e)
+      case 'tocar': return vezTocar(e)
+      case 'missao': return vezMissao(e)
+    }
+  }
+
+  function vezRitmo(e: Extract<Exercicio, { tipo: 'ritmo' }>): Vez {
+    const f = e.figura as Extract<NonNullable<Exercicio['figura']>, { tipo: 'batida' }>
+    const desenho = desenhar(f) as HTMLElement
+    const estado = el('p', { className: 'licao-estado', role: 'status' }, 'Ouça uma vez. Depois bata junto, no botão grande. Com fone Bluetooth o som atrasa: prefira o alto-falante ou um fone com fio.')
+    const alvo = el('button', { className: 'bater', onpointerdown: (x: PointerEvent) => bater(x.timeStamp) }, 'Bater')
+    let zero = 0, batidos: number[] | null = null, timer = 0, soExemplo = false, solto = false
+    const fim = () => zero + (e.voltas * e.tempos * 60) / e.bpm
+    async function comecar(exemplo: boolean) {
+      sons.parar(); clearInterval(timer)
+      if (sons.ctx.state !== 'running') await sons.ctx.resume()
+      if (solto) return // saiu enquanto o som ligava
+      clearInterval(timer)
+      const tempo = 60 / e.bpm, inicio = sons.ctx.currentTime + 0.15
+      const entrada = exemplo ? 0 : e.tempos // um compasso de contagem antes
+      zero = inicio + entrada * tempo; soExemplo = exemplo
+      const porClique = e.bpm > 150 ? 3 : 1 // no 6/8 rápido, o clique marca os dois impulsos
+      const voltas = exemplo ? 1 : e.voltas
+      for (let t = -entrada; t < voltas * e.tempos; t += porClique) sons.clique(zero + t * tempo, mod(t, e.tempos) === 0)
+      if (exemplo) for (const t of instantes(e.toques, e.tempos, e.bpm, 1)) sons.clique(zero + t + 0.001, false)
+      batidos = exemplo ? null : []
+      timer = window.setInterval(() => {
+        const agora = sons.ctx.currentTime - (sons.ctx.outputLatency || 0), t = (agora - zero) / tempo
+        const onde = t < 0 ? -1 : Math.floor(mod(t, e.tempos) * (e.contagem.length / e.tempos))
+        ;[...desenho.children].forEach((c, i) => c.classList.toggle('agora', i === onde && t < voltas * e.tempos))
+        if (!exemplo && t < 0) estado.textContent = `Prepare-se… ${Math.ceil(-t)}`
+        else if (!exemplo && agora < fim()) estado.textContent = 'Agora!'
+        if (agora < zero + (voltas * e.tempos) * tempo + (exemplo ? 0 : 0.2)) return
+        clearInterval(timer)
+        if (exemplo) { estado.textContent = 'Agora é você: aperte Começar.'; return }
+        const n = conferirRitmo(instantes(e.toques, e.tempos, e.bpm, e.voltas), batidos!)
+        batidos = null
+        corrigido(n.certo, n.certo ? `${Math.round(n.acerto * 100)}% no tempo.` : n.sobraram > n.faltaram ? 'Você bateu onde a mão só passa. Olhe os pontos.' : n.faltaram ? `Faltaram ${n.faltaram} toques.` : 'Perto. Tente ouvir o clique antes de bater.')
+      }, 30)
+    }
+    function bater(quando: number) {
+      if (fase !== 'responde' || soExemplo || !batidos) return
+      batidos.push(sons.ctx.currentTime - (performance.now() - quando) / 1000 - (sons.ctx.outputLatency || 0) - zero)
+      alvo.classList.add('batido'); setTimeout(() => alvo.classList.remove('batido'), 90)
+    }
+    return {
+      corpo: [desenho, estado, el('div', { className: 'fila' }, el('button', { onclick: () => void comecar(true) }, icone('som'), 'Ouvir'), el('button', { className: 'principal', 'data-comecar': true, onclick: () => void comecar(false) }, 'Começar')), alvo],
+      tecla: (k) => { if (k.key !== ' ') return false; if (batidos) bater(k.timeStamp); else void comecar(false); return true },
+      soltar: () => { solto = true; clearInterval(timer) }
+    }
+  }
+
+  function vezTocar(e: Extract<Exercicio, { tipo: 'tocar' }>): Vez {
+    const estado = el('p', { className: 'licao-estado', role: 'status' })
+    const ligar = el('button', { className: 'principal', onclick: async () => { ligar.disabled = true; try { await mic.abrir(); mostrar() } catch (erro) { estado.textContent = erro instanceof Error ? erro.message : String(erro) } ligar.disabled = false } }, 'Usar o microfone')
+    const mostrar = () => { ligar.hidden = mic.aberto; estado.textContent = mic.aberto ? 'Estou ouvindo… Toque perto do aparelho.' : 'Posso ouvir o seu instrumento pelo microfone. O som não é gravado nem sai do seu aparelho.' }
+    const onda = new Float32Array(new ArrayBuffer(8192 * 4)), espectro = new Float32Array(new ArrayBuffer(4096 * 4))
+    let seguidas = 0, ultima = 0
+    function escutar(agora: number) {
+      quadro = requestAnimationFrame(escutar)
+      const a = mic.analisador
+      if (!a || agora - ultima < 80 || fase !== 'responde') return
+      ultima = agora
+      let bate = false
+      if (e.acorde) { a.getFloatFrequencyData(espectro); bate = mic.nivel() > 0.01 && acordeSoa(notasNoSom(espectro, a.context.sampleRate), e.acorde) } else {
+        a.getFloatTimeDomainData(onda)
+        const f = acharFrequencia(onda, a.context.sampleRate)
+        if (f) {
+          const m = 69 + 12 * Math.log2(f / 440), longe = Math.abs(m - Math.round(m))
+          bate = longe < 0.35 && Math.round(m) === e.nota
+          if (!bate) estado.textContent = longe >= 0.35 ? 'Entre duas notas: confira a afinação.' : mod12(Math.round(m)) === mod12(e.nota!) ? 'A nota é essa, mas em outra oitava.' : 'Ouvi outra nota. Confira a corda e a casa.'
+        }
+      }
+      seguidas = bate ? seguidas + 1 : 0
+      if (seguidas >= 3) corrigido(true, 'Ouvi certinho.')
+    }
+    mostrar()
+    quadro = requestAnimationFrame(escutar)
+    return { corpo: [ligar, estado], soltar: () => cancelAnimationFrame(quadro) }
+  }
+
+  function vezMissao(e: Extract<Exercicio, { tipo: 'missao' }>): Vez {
+    const relogio = el('output', { className: 'missao-tempo' }, `${Math.floor(e.segundos / 60)}:${String(e.segundos % 60).padStart(2, '0')}`)
+    const conta = e.conta && el('input', { inputMode: 'numeric', maxLength: 3, 'aria-label': e.conta, onkeydown: (k: KeyboardEvent) => { if (k.key === 'Enter') { k.stopPropagation(); acabar() } } })
+    const perguntaConta = conta && el('label', { className: 'campo', hidden: true }, e.conta!, conta)
+    let timer = 0, solto = false
+    const acabar = () => {
+      clearInterval(timer); sons.parar()
+      const n = conta ? Number(conta.value) || 0 : 0
+      corrigido(true, conta && e.meta ? (n >= e.meta ? `${n}: passou da meta de ${e.meta}!` : `${n}. A meta é ${e.meta}; amanhã sai mais.`) : undefined, false)
+    }
+    const pronto = el('button', { onclick: () => acabar() }, 'Já fiz')
+    const comecar = el('button', { className: 'principal', 'data-comecar': true, onclick: async () => {
+      comecar.disabled = true
+      if (sons.ctx.state !== 'running') await sons.ctx.resume()
+      if (solto) return
+      const inicio = sons.ctx.currentTime + 0.2
+      let marcado = 0
+      timer = window.setInterval(() => {
+        const passou = sons.ctx.currentTime - inicio
+        // Agenda os cliques um pouco antes: quem marca o tempo é o relógio de áudio.
+        if (e.bpm) while (marcado * 60 / e.bpm < Math.min(passou + 0.5, e.segundos)) { sons.clique(inicio + (marcado * 60) / e.bpm, marcado % 4 === 0); marcado++ }
+        const falta = Math.max(0, Math.ceil(e.segundos - Math.max(0, passou)))
+        relogio.textContent = `${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}`
+        if (falta) return
+        clearInterval(timer)
+        if (!perguntaConta) return acabar()
+        perguntaConta.hidden = false; pronto.textContent = 'Pronto'; conta!.focus()
+      }, 100)
+    } }, 'Começar')
+    return { corpo: [relogio, el('div', { className: 'fila' }, comecar, pronto), ...(perguntaConta ? [perguntaConta] : [])], soltar: () => { solto = true; clearInterval(timer) } }
+  }
+  const mod = (a: number, b: number) => ((a % b) + b) % b
+
+  // Enquanto a lição está aberta, as teclas são dela: o R não pode começar uma gravação.
+  function tecla(k: KeyboardEvent) {
+    if (!elemento.isConnected) return document.removeEventListener('keydown', tecla, true)
+    if (temDialogo() || (k.target as Element).closest?.('input, select')) return
+    if (k.ctrlKey || k.metaKey || k.altKey) { if (/^[1-9z]$/i.test(k.key)) { k.preventDefault(); k.stopImmediatePropagation() } return }
+    k.stopImmediatePropagation()
+    if (k.repeat) return k.preventDefault()
+    if (k.key === 'Escape') { k.preventDefault(); return void sair() }
+    if (fase === 'responde' && vez?.tecla?.(k)) return k.preventDefault()
+    const noBotao = (k.target as Element).closest?.('button')
+    if (k.key === 'Enter' && !noBotao) { k.preventDefault(); if (!botao.disabled && (fase !== 'responde' || vez?.conferir)) seguir() }
+    if (k.key.toLowerCase() === 'o') corpo.querySelector<HTMLButtonElement>('[data-ouvir]')?.click()
+    if (k.key === ' ' && !noBotao) k.preventDefault()
+  }
+  document.addEventListener('keydown', tecla, true)
+  if (pedido.ideias.length) mostrarIdeia(); else proximo()
+  return { elemento, tentarSair: sair }
+}

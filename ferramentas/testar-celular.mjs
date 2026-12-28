@@ -1,0 +1,163 @@
+// Usa o site em telas de celular, no Chrome sem janela: as 60 lições (uma parte por módulo) e o resto. Fotos em fotos/. Uso: npm run celular
+import { spawn } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { servir } from './servir.mjs'
+
+const parte = process.argv[2]
+if (!parte) {
+  await rm('fotos', { recursive: true, force: true }); await mkdir('fotos')
+  const saidas = await Promise.all(['1', '2', '3', '4', 'geral'].map((p) => new Promise((ok) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', ok))))
+  process.exit(saidas.some(Boolean) ? 1 : 0)
+}
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms))
+let falhas = 0
+const conferir = (nome, certo, extra = '') => { if (!certo) falhas++; if (!certo || parte === 'geral') console.log(certo ? '✔' : '✖', nome, certo ? '' : JSON.stringify(extra).slice(0, 400)) }
+const servidor = await servir(0, '/corda-solta/') // em uma pasta, como no GitHub Pages
+const raiz = `http://localhost:${servidor.address().port}/corda-solta/`
+const perfil = await mkdtemp(join(tmpdir(), 'corda-solta-'))
+const chrome = spawn(process.env.CHROME ?? 'google-chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--mute-audio', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--no-first-run', 'about:blank'], { stdio: 'ignore' })
+const limite = setTimeout(() => { console.log(`✖ ${parte}: passou de 90 segundos`); chrome.kill('SIGKILL'); process.exit(1) }, 90000)
+let porta
+for (let i = 0; i < 50 && !porta; i++) { await dormir(200); porta = await readFile(join(perfil, 'DevToolsActivePort'), 'utf8').then((t) => t.split('\n')[0]).catch(() => null) }
+const alvo = (await fetch(`http://127.0.0.1:${porta}/json`).then((r) => r.json())).find((t) => t.type === 'page')
+const canal = new WebSocket(alvo.webSocketDebuggerUrl), espera = new Map(), erros = []
+await new Promise((ok) => { canal.onopen = ok })
+let n = 0
+canal.onmessage = ({ data }) => { const m = JSON.parse(data); if (m.id) espera.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') erros.push(m.params.exceptionDetails.exception?.description); else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') erros.push(`${m.params.entry.text} ${m.params.entry.url ?? ''}`) }
+const mandar = (method, params = {}) => new Promise((ok) => { espera.set(++n, ok); canal.send(JSON.stringify({ id: n, method, params })) })
+const js = async (expression) => { const { result } = await mandar('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }); if (result.exceptionDetails) throw new Error(`${expression.slice(0, 120)}\n${result.exceptionDetails.exception?.description}`); return result.result.value }
+const tela = (width, height) => mandar('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true })
+const foto = async (nome) => { await dormir(300); await writeFile(`fotos/${nome}.png`, Buffer.from((await mandar('Page.captureScreenshot')).result.data, 'base64')) }
+const tocar = async (seletor) => { // toque de verdade, no meio do que está na tela
+  const p = await js(`(() => { const e = document.querySelector(${JSON.stringify(seletor)}); if (!e) return null; e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()`)
+  if (!p) throw new Error(`Não achei ${seletor}`)
+  await mandar('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p[0], y: p[1] }] }); await mandar('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await dormir(250)
+}
+const abrirSite = async () => { await mandar('Page.navigate', { url: raiz }); for (let i = 0; i < 40; i++) { await dormir(150); if (await js(`!!document.querySelector('main .tela')`).catch(() => false)) return } throw new Error('O site não abriu.') }
+const progresso = () => js(`JSON.parse(localStorage.getItem('cordasolta.estudo') ?? '{}')`)
+for (const d of ['Runtime', 'Log', 'Page', 'Network']) await mandar(`${d}.enable`)
+await mandar('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+
+const RESPONDER = `(() => {
+  const q = (s) => document.querySelector('.licao ' + s), todos = (s) => [...document.querySelectorAll('.licao ' + s)]
+  window.__sabe ??= {}
+  const ex = q('.exercicio')
+  if (q('.licao-fim')) return 'fim'
+  if (!ex || q('.licao-rodape').dataset.estado) { q('.licao-seguir').click(); return 'segue' }
+  const tipo = ex.classList[1], chave = ex.querySelector('h2').textContent + (ex.querySelector('.figura:not(.clicavel) svg')?.outerHTML ?? '') + todos('.opcao span').map((x) => x.textContent).sort().join() + todos('.pecas:not(.postas) .peca').map((x) => x.textContent).sort().join(), sei = window.__sabe[chave], clique = (e) => e.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  if (tipo === 'escolha') (Math.random() < .7 && todos('.opcao').find((b) => b.querySelector('span').textContent === sei) || todos('.opcao')[Math.floor(Math.random() * todos('.opcao').length)]).click()
+  else if (tipo === 'montar') { for (const t of sei?.split('  ') ?? todos('.pecas:not(.postas) .peca').map((x) => x.textContent)) { if (!q('.licao-seguir').disabled) break; todos('.pecas:not(.postas) .peca').find((b) => !b.disabled && b.textContent === t).click() } }
+  else if (tipo === 'pares') { for (const a of todos('[data-par^="0-"]')) { a.click(); q('[data-par="1-' + a.dataset.par.slice(2) + '"]').click() } return tipo }
+  else if (tipo === 'braco') { const m = /(\\d)ª corda, (?:casa (\\d+)|solta)/.exec(sei ?? ''); clique((m && q('[data-lugar="' + m[1] + '-' + (m[2] ?? 0) + '"]')) || q('.alvo')) }
+  else if (tipo === 'desenhar') { if (sei) sei.split(' ').forEach((c, i) => { if (c !== '0') clique(q('[data-casa="' + (6 - i) + '-' + (c === '×' ? 0 : c) + '"]')) }) }
+  else { q('.licao-seguir').click(); return tipo }
+  q('.licao-seguir').click()
+  const r = q('.licao-recado strong').textContent
+  if (r.startsWith('Resposta: ')) window.__sabe[chave] = r.slice(10)
+  return tipo
+})()`
+/** O que não cabe, está escondido ou é pequeno demais para o dedo. */
+const CABE = `(() => {
+  const c = document.querySelector('.licao-corpo'), r = document.querySelector('.licao-rodape').getBoundingClientRect(), ruim = []
+  if (c.scrollWidth > c.clientWidth + 1) ruim.push('passa da largura ' + c.scrollWidth + '/' + c.clientWidth)
+  if (r.bottom > innerHeight + 1 || c.clientHeight < innerHeight * .35) ruim.push('rodapé toma a tela')
+  for (const b of document.querySelectorAll('.licao button:not([hidden])')) { const x = b.getBoundingClientRect(); if (x.width && (x.width < 44 || x.height < 44)) ruim.push('botão pequeno: ' + b.textContent); if (b.scrollWidth > b.clientWidth + 1) ruim.push('texto cortado: ' + b.textContent) }
+  for (const b of [...document.querySelectorAll('.licao .alvo')].slice(0, 3)) { const x = b.getBoundingClientRect(); if (x.width < 40 || x.height < 40) ruim.push('alvo pequeno: ' + Math.round(x.width) + '×' + Math.round(x.height)) }
+  return ruim
+})()`
+const fazer = async (olhar = async () => {}) => { for (let i = 0; i < 160; i++) { await olhar(); if (await js(RESPONDER) === 'fim') return } throw new Error('A lição não acabou.') }
+
+try {
+  await tela(360, 740)
+  await abrirSite()
+  if (parte !== 'geral') {
+    // Todas as lições do módulo abertas, e cada uma do começo ao fim, na tela mais comum e na menor.
+    const ids = await js(`(() => { document.querySelector('[data-modulo="${parte}"]').click(); return [...document.querySelectorAll('.no')].map((b) => b.dataset.licao) })()`)
+    await js(`localStorage.setItem('cordasolta.estudo', JSON.stringify({ meta: 30, dias: {}, abertas: [], licoes: Object.fromEntries(${JSON.stringify(ids)}.map((k) => [k, { vezes: 1, melhor: 1, nivel: 0, ultima: '2026-01-01' }])) }))`)
+    await abrirSite()
+    const vistos = new Set()
+    for (const [i, id] of ids.entries()) {
+      await tela(...(i % 2 ? [320, 568] : [360, 740]))
+      await js(`document.querySelector('[data-licao="${id}"]').click()`); await dormir(120)
+      await fazer(async () => {
+        const [ruim, tipo] = await js(`[${CABE}, document.querySelector('.licao .exercicio')?.classList[1] ?? 'ideia']`)
+        if (ruim.length) { conferir(`${id}, ${tipo}`, false, [ruim, await js(`document.querySelector('.licao h1, .licao h2').textContent`)]); if (falhas < 4) await foto(`falha-${parte}-${falhas}`) }
+        if (!vistos.has(tipo) && i % 2 === 0) { vistos.add(tipo); await foto(`m${parte}-${tipo}`) }
+      })
+      await js(`document.querySelector('.licao-seguir').click()`); await dormir(60)
+    }
+    const p = await progresso()
+    conferir('todas ficaram guardadas', ids.every((k) => p.licoes[k].vezes === 2), ids.filter((k) => p.licoes[k].vezes !== 2))
+    conferir('sem erros no console', !erros.length, erros)
+    console.log(falhas ? `módulo ${parte}: ${falhas} falha(s)` : `módulo ${parte}: ${ids.length} lições certas.`)
+  } else {
+    conferir('60 lições em quatro módulos, com o começo de cada um aberto', await js(`(() => { let n = 0; for (const m of [1, 2, 3, 4]) { document.querySelector('[data-modulo="' + m + '"]').click(); n += document.querySelectorAll('.no').length; if (document.querySelectorAll('.no:not(:disabled)').length !== 1) return m } document.querySelector('[data-modulo="1"]').click(); return n })()`) === 60)
+    await foto('inicio')
+    await tocar('[data-continuar]')
+    conferir('o toque abre a primeira lição', await js(`document.querySelector('.licao header small').textContent`) === 'O que é um som')
+    await foto('ideia'); await tocar('.licao-seguir')
+    // Botão Voltar do celular
+    await js('history.back()'); await dormir(400)
+    conferir('Voltar pergunta antes de sair', await js(`!!document.querySelector('dialog[open]') && !!document.querySelector('.licao')`))
+    await tocar('dialog button:not(.principal)'); await dormir(300)
+    conferir('desistir continua na lição', await js(`!!document.querySelector('.licao') && !document.querySelector('dialog')`))
+    await js('history.back()'); await dormir(400); await tocar('dialog .principal'); await dormir(400)
+    conferir('confirmar sai da lição, e não do site', await js(`!document.querySelector('.licao') && !!document.querySelector('.modulos')`) && (await js('location.href')) === raiz)
+    await tocar('[data-continuar]'); await fazer(); await foto('fim'); await js(`document.querySelector('.licao-seguir').click()`); await dormir(400)
+    conferir('acabar uma lição guarda e abre a seguinte', !!(await progresso()).licoes['sons.propriedades'] && await js(`document.querySelector('.no.agora').dataset.licao`) === 'sons.cordas')
+    conferir('depois da lição, o Voltar não fica preso', !(await js('history.state?.licao')))
+    conferir('o dia cabe em uma linha', await js(`document.querySelector('.dia').offsetHeight < 90`)); await foto('caminho')
+
+    // O braço: um toque de verdade marca a casa, e a tela não volta para o começo
+    await js(`(() => { const p = JSON.parse(localStorage.getItem('cordasolta.estudo')); for (const k of ['braco.semitom', 'braco.acidentes', 'ritmo.figuras']) p.licoes[k] = { vezes: 1, melhor: 1, nivel: 5, ultima: '2026-12-28' }; localStorage.setItem('cordasolta.estudo', JSON.stringify(p)) })()`)
+    await abrirSite(); await js(`document.querySelector('[data-licao="braco.corda6"]').click()`); await dormir(200)
+    for (let i = 0; i < 90 && !await js(`!!document.querySelector('.licao .exercicio.braco')`); i++) await js(RESPONDER)
+    await tocar('.licao [data-lugar="6-8"]')
+    conferir('tocar na casa 8 marca e fica à vista', await js(`(() => { const m = document.querySelector('.licao .marca circle')?.getBoundingClientRect(); return !!m && m.x > 0 && m.right < innerWidth && !document.querySelector('.licao-seguir').disabled })()`))
+    await foto('braco'); await js('history.back()'); await dormir(300); await tocar('dialog .principal'); await dormir(300)
+
+    // Ritmo, com o dedo
+    await js(`document.querySelector('[data-licao="ritmo.compasso"]').click()`); await dormir(200)
+    for (let i = 0; i < 90 && !await js(`!!document.querySelector('.licao .exercicio.ritmo')`); i++) await js(RESPONDER)
+    const ritmo = await js(`(async () => { const q = (s) => document.querySelector('.licao ' + s); q('[data-comecar]').click(); let antes = null; for (let i = 0; i < 2500 && !q('.licao-rodape').dataset.estado; i++) { const a = q('.batida .agora'); if (a && a !== antes && !a.classList.contains('passa')) q('.bater').dispatchEvent(new PointerEvent('pointerdown')); antes = a; await new Promise((r) => setTimeout(r, 6)) } return q('.licao-rodape').dataset.estado + ' ' + q('.licao-recado').textContent })()`)
+    conferir('bater no tempo é aceito', ritmo.startsWith('certo'), ritmo)
+    await js('history.back()'); await dormir(300); await tocar('dialog .principal'); await dormir(300)
+
+    // Microfone: abre só quando pedido e é solto ao sair
+    await js(`(() => { window.__trilhas = []; const antes = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = async (r) => { const ctx = new AudioContext(), s = ctx.createMediaStreamDestination(), g = ctx.createGain(); g.gain.value = .2; g.connect(s); for (let h = 1; h < 7; h++) { const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = 82.407 * h; v.gain.value = 1 / h ** 1.4; o.connect(v).connect(g); o.start() } window.__pedido = r; __trilhas.push(...s.stream.getTracks()); return s.stream } })()`)
+    await js(`document.querySelector('[data-licao="sons.cordas"]').click()`); await dormir(200)
+    for (let i = 0; i < 90 && !await js(`!!document.querySelector('.licao .exercicio.tocar')`); i++) await js(RESPONDER)
+    conferir('o microfone não abre sozinho', await js('__trilhas.length') === 0); await foto('microfone')
+    await tocar('.licao .exercicio .principal'); await dormir(1800)
+    conferir('ouve o Mi grave e aceita', await js(`document.querySelector('.licao-rodape').dataset.estado`) === 'certo' && await js('__pedido.audio.noiseSuppression') === false)
+    await js('history.back()'); await dormir(300); if (await js(`!!document.querySelector('dialog')`)) await tocar('dialog .principal'); await dormir(200)
+    conferir('sair solta o microfone', await js(`__trilhas.every((t) => t.readyState === 'ended')`))
+
+    // Outras abas, temas e larguras
+    await tocar('.abas button:nth-child(2)'); await foto('acordes')
+    await tocar('.abas button:nth-child(3)'); await foto('ajustes')
+    await js(`[...document.querySelectorAll('.ajustes button')].find((b) => b.textContent === 'Escuro').click()`); await tocar('.abas button:nth-child(1)'); await foto('escuro')
+    conferir('o tema escolhido vale', await js('getComputedStyle(document.body).backgroundColor') === 'rgb(14, 14, 15)')
+    for (const [l, a] of [[320, 568], [390, 844], [844, 390], [1280, 800]]) {
+      await tela(l, a)
+      for (const i of [1, 2, 3]) { await js(`document.querySelector('.abas button:nth-child(${i})').click()`); await dormir(120); conferir(`aba ${i} cabe em ${l}`, await js('document.documentElement.scrollWidth <= innerWidth'), await js('document.documentElement.scrollWidth')) }
+      await js(`document.querySelector('.abas button:nth-child(1)').click()`); if (l !== 390) await foto(`largura-${l}`)
+    }
+    await tela(360, 740)
+
+    // Sem internet
+    await js('navigator.serviceWorker.ready.then(() => 1)'); await dormir(500)
+    await new Promise((ok) => { servidor.close(ok); servidor.closeAllConnections() })
+    await abrirSite()
+    conferir('abre sem internet, com fonte e progresso', await js(`document.fonts.load("16px 'Ubuntu Sans'").then((f) => f.length > 0)`) && await js(`document.querySelectorAll('.no.feita').length`) >= 1)
+    const deFora = erros.filter((e) => !/Failed to load|ERR_/.test(e ?? ''))
+    conferir('sem erros no console', !deFora.length, deFora)
+    console.log(falhas ? `geral: ${falhas} falha(s)` : 'geral: tudo certo.')
+  }
+} catch (erro) { falhas++; console.log(`✖ ${parte}:`, erro.message); await foto(`falha-${parte}`) }
+clearTimeout(limite)
+const saiu = new Promise((r) => chrome.once('exit', r)); chrome.kill(); await saiu
+await rm(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
+process.exit(falhas ? 1 : 0)

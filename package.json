@@ -1,0 +1,20 @@
+{
+  "name": "corda-solta-site",
+  "version": "0.1.0",
+  "description": "Aprenda violão e guitarra em lições curtas, no celular",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compilar": "node ferramentas/compilar.mjs",
+    "start": "npm run compilar && node ferramentas/servir.mjs",
+    "rede": "npm run compilar && node ferramentas/servir.mjs --rede",
+    "test": "node ferramentas/compilar.mjs testes && node --test --test-timeout=30000 \"dist-testes/*.test.mjs\"",
+    "celular": "npm run compilar && node ferramentas/testar-celular.mjs",
+    "tipos": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}
