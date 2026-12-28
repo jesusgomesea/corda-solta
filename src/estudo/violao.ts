@@ -1,6 +1,6 @@
 // Curso de violão e guitarra. O `id` da lição faz parte do progresso guardado: não mude.
 import { alguns, embaralhar, escolha, junto, montar, pares, seguidas, somDoAcorde, somDosAcordes, um, verdade, type Exercicio, type Marca, type Sorte } from './exercicios'
-import { noBraco } from './aula'
+import { linha, noBraco } from './aula'
 import * as M from './musica'
 import { comNome, n, ouvirQual, intervalo, ouvirIntervalo, batida, ritmo, TONS_FACEIS, cifras, type Licao, type Unidade } from './pecas'
 
@@ -76,7 +76,7 @@ export const VIOLAO: Unidade[] = [
     ]
   },
   {
-    id: 'ritmo', modulo: 1, titulo: 'Ritmo', resumo: 'Figuras, compassos e bater no tempo.', cor: '#f5c02c', licoes: [
+    id: 'ritmo', modulo: 1, titulo: 'Ritmo', resumo: 'Figuras, compassos e bater no tempo.', cor: '#f5c02c', testar: 'compasso', licoes: [
       { id: 'ritmo.figuras', titulo: 'Quanto dura cada figura', ideias: [
         { titulo: 'Sempre a metade', texto: 'Semibreve vale 4 tempos, mínima 2, semínima 1, colcheia meio e semicolcheia um quarto. Cada uma vale metade da anterior.' }
       ], exercicios: (r) => [
@@ -94,6 +94,10 @@ export const VIOLAO: Unidade[] = [
         pares(r, 'Ligue o compasso ao estilo.', [['4/4', 'pop e rock'], ['3/4', 'valsa'], ['2/4', 'samba e baião'], ['6/8', 'balada embalada']]),
         escolha(r, 'No 3/4, o que o 3 quer dizer?', 'Três tempos no compasso', ['Três compassos', 'Três notas por tempo', 'Três cordas']),
         escolha(r, 'Como se conta o 6/8?', 'Dois grupos de três', ['Três grupos de dois', 'Seis tempos iguais e fortes', 'Um grupo de seis']),
+        ...alguns(r, [['4/4', 'Mínima Semínima', 4, 3], ['4/4', 'Semínima Semínima', 4, 2], ['3/4', 'Mínima', 3, 2], ['3/4', 'Semínima', 3, 1], ['4/4', 'Mínima Semínima Colcheia', 4, 3.5]] as const, 2).map(([c, figuras, cabe, tem]) => {
+          const diz = (x: number) => (x === 0.5 ? 'Meio tempo' : x === 1 ? '1 tempo' : `${x} tempos`), valor: Record<string, string> = { Mínima: '2', Semínima: '1', Colcheia: '½' }, l = figuras.split(' ')
+          return escolha(r, `Este compasso de ${c} já tem estas figuras. Quanto falta para fechar?`, diz(cabe - tem), [0.5, 1, 2, 3].map(diz), { figura: linha(figuras, l.map((x) => valor[x]).join(' ')), porque: `No ${c} cabem ${cabe} tempos. ${l.length > 1 ? `Já há ${l.map((x) => valor[x]).join(' + ')}` : `A figura vale ${valor[l[0]]}`}, então falta ${diz(cabe - tem).toLowerCase()}.` })
+        }),
         ritmo('Valsa: bata nos três tempos.', 'P·D·D·', 100, ['1', 'e', '2', 'e', '3', 'e']),
         ritmo('6/8: bata só no 1 e no 4.', 'D··D··', 180, ['1', '2', '3', '4', '5', '6'], 1)
       ] },

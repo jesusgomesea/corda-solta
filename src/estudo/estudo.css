@@ -42,3 +42,15 @@ svg.tab text { font-size: 15px; font-weight: 700; text-anchor: middle; fill: cur
 .como-tocar { border-top: 1px solid var(--borda); padding-top: 24px; } .como-tocar p { max-width: 64ch; line-height: 1.5; } .como-tocar h2 { font-family: var(--titulo); font-stretch: 75%; font-size: 32px; font-weight: 800; } .como-tocar h3 { font-size: 20px; margin: 0; }
 .como-opcoes { display: flex; flex-wrap: wrap; gap: 10px 20px; } .como-quadro { display: grid; gap: 20px; min-width: 0; } .riff { gap: 10px; padding-bottom: 14px; }
 .como-tocar .campo { max-width: 360px; }
+.compasso { display: grid; gap: 16px; min-width: 0; } .compasso > * { min-width: 0; margin: 0; } .compasso-estado { font-weight: 700; min-height: 3em; line-height: 1.5; }
+.compasso-caixa { display: grid; grid-template-columns: repeat(var(--partes), minmax(0, 1fr)); border: 2px solid var(--texto); border-radius: 10px; overflow: hidden; }
+.compasso-bloco { height: 76px; min-width: 0; padding: 0; border: 0; border-right: 2px solid var(--fundo); border-radius: 0; background: var(--texto); color: var(--fundo); display: grid; place-items: center; }
+.compasso-bloco:hover:not(:disabled) { background: var(--texto); color: var(--fundo); } .compasso-bloco.silencio, .compasso-bloco.silencio:hover:not(:disabled) { background: var(--painel-2); color: var(--texto); }
+.compasso .compasso-bloco.soando, .compasso .compasso-bloco.soando:hover { background: #1b5fc4; color: #fff; }
+.compasso-vazio { height: 76px; display: grid; place-items: center; text-align: center; font-size: 13px; color: var(--texto-fraco); background: var(--painel); }
+.compasso-caixa small { border-top: 2px solid var(--texto); padding: 8px 0; text-align: center; font-size: 15px; font-weight: 600; } .compasso-caixa .meio { font-weight: 400; color: var(--texto-fraco); }
+.compasso-caixa .forte { font-weight: 850; font-size: 19px; padding: 5px 0; } .compasso-caixa small.soando { background: #1b5fc4; color: #fff; }
+.figura-musical { width: 27px; height: 36px; display: block; flex: none; }
+.compasso-figuras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .compasso-figuras button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; height: auto; text-align: center; white-space: normal; }
+.compasso-figuras span { display: grid; line-height: 1.2; font-size: 13px; min-width: 0; } .compasso-figuras small { color: var(--texto-fraco); font-weight: 400; } .compasso-figuras .grande { border-style: dashed; color: var(--texto-fraco); }
+.compasso .segmentos { flex-wrap: wrap; min-width: 0; } .compasso .como-opcoes { gap: 8px; } .compasso .bater { min-height: 110px; }

@@ -2,10 +2,10 @@
 import type { Figura, Som } from './exercicios'
 import * as M from './musica'
 
-export interface Passo { titulo: string; texto: string; figura?: Figura; som?: Som }
+export interface Passo { titulo: string; texto: string; figura?: Figura; som?: Som; /** Algo para mexer, no meio da aula. */ testar?: 'compasso' }
 export interface Aula { /** Para que serve, em uma frase de conversa. */ para: string; passos: Passo[]; /** Um caso resolvido, passo a passo. */ exemplo?: string }
-type P = [titulo: string, texto: string, figura?: Figura, som?: Som]
-export const aula = (para: string, passos: P[], exemplo?: string): Aula => ({ para, exemplo, passos: passos.map(([titulo, texto, figura, som]) => ({ titulo, texto, figura, som })) })
+type P = [titulo: string, texto: string, figura?: Figura, som?: Som, testar?: 'compasso']
+export const aula = (para: string, passos: P[], exemplo?: string): Aula => ({ para, exemplo, passos: passos.map(([titulo, texto, figura, som, testar]) => ({ titulo, texto, figura, som, testar })) })
 
 // ---------- figuras curtas
 /** "6-3 5-2" são corda e casa; o nome da nota sai sozinho. */

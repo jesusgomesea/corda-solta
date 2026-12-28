@@ -31,8 +31,9 @@ export const TEORIA_VIOLAO: Record<string, Aula> = {
     ['O ponto', 'Um ponto ao lado da figura soma metade do valor dela. A mínima vale 2; com ponto, 2 mais 1, dá 3. Chama-se ponto de aumento.']
   ], 'Quantas semicolcheias cabem em uma mínima? A mínima tem 2 tempos. Cada tempo leva 4 semicolcheias. Então 2 × 4 = 8.'),
   'ritmo.compasso': aula('Compasso é o jeito de agrupar as batidas. É ele que faz a valsa girar e o rock andar reto.', [
-    ['Grupos com um tempo forte', 'Conte UM, dois, três, quatro, UM, dois… O primeiro sai mais forte sozinho. Cada volta dessa contagem é um compasso.'],
+    ['Uma caixa de tempo', 'Conte UM, dois, três, quatro, UM, dois… O primeiro sai mais forte sozinho: é o tempo forte. Cada volta dessa contagem é um compasso. Pense em uma caixa: as notas entram nela até encher, e aí começa outra igual.'],
     ['Ler 4/4 e 3/4', 'O número de cima diz quantos tempos há no compasso. O de baixo diz que figura vale um tempo: 4 é a semínima, 8 é a colcheia. No 3/4, o 3 quer dizer três tempos.'],
+    ['Teste você', 'Escolha o compasso e encha a caixa com as figuras. Se uma não couber, é porque dura mais do que o espaço que sobrou. Quando fechar, ouça. O clique mais agudo é o tempo forte.', undefined, undefined, 'compasso'],
     ['Onde cada um aparece', '4/4 é o do pop e do rock: estável. 3/4 é a valsa: gira. 2/4 é a marcha, o samba e o baião. 6/8 é a balada que embala.'],
     ['O 6/8 por dentro', 'São seis colcheias em dois grupos de três: UM dois três, QUATRO cinco seis. O corpo sente só dois balanços, no 1 e no 4.', bate('T··T··', '1 2 3 4 5 6')]
   ], 'Está escrito 3/4. Conte UM, dois, três, UM, dois, três, batendo as três. Você está em uma valsa.'),

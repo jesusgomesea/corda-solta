@@ -146,6 +146,22 @@ try {
     conferir('depois da lição, o Voltar não fica preso', !(await js('history.state?.licao')))
     conferir('o dia cabe em uma linha', await js(`document.querySelector('.dia').offsetHeight < 90`)); await foto('caminho')
 
+    // Compasso de testar: encher, não caber, ouvir e bater junto
+    await js(`document.querySelector('[data-testar=ritmo]').click()`); await dormir(200)
+    const Q = (s) => `document.querySelector('dialog .compasso ${s}')`, diz = () => js(`${Q('.compasso-estado')}.textContent`), por = (d) => js(`${Q(`[data-figura="${d}"]`)}.click()`)
+    conferir('o compasso começa dizendo quanto falta', (await diz()).startsWith('Faltam 2 tempos')); await foto('compasso')
+    await por(6); conferir('explica por que a figura não cabe', /dura 3 tempos.*Não cabe/.test(await diz()), await diz())
+    await por(2); await por(2); conferir('diz quando fecha, com a conta', await diz() === 'Fechou! 2 + 1 + 1 = 4 tempos. Aperte Ouvir.', await diz())
+    await js(`${Q('[data-compasso=ouvir]')}.click()`)
+    const acesos = await js(`(async () => { const v = []; for (let i = 0; i < 230; i++) { const x = ${Q('.compasso-bloco.soando')}?.dataset.de; if (x && x !== v.at(-1)) v.push(x); await new Promise((r) => setTimeout(r, 20)) } return v.join(' ') })()`); await foto('compasso-ouvindo')
+    conferir('as figuras acendem quando soam', acesos.startsWith('0 4 6 0'), acesos)
+    await js(`${Q('[data-compasso=ouvir]')}.click()`); conferir('parar apaga tudo', await js(`!${Q('.soando')}`))
+    await js(`[...document.querySelectorAll('dialog .compasso .segmentos button')].find((b) => b.textContent === '6/8').click(); ${Q('[data-compasso=exemplo]')}.click(); [...document.querySelectorAll('dialog .compasso .segmentos button')].find((b) => b.textContent === 'Rápido').click(); ${Q('[data-compasso=bater]')}.click()`)
+    await js(`(async () => { let antes = null; for (let i = 0; i < 1500 && !${Q('.bater')}.hidden; i++) { const x = ${Q('.compasso-bloco.soando')}?.dataset.de ?? null; if (x !== null && x !== antes) ${Q('.bater')}.dispatchEvent(new PointerEvent('pointerdown')); antes = x; await new Promise((r) => setTimeout(r, 6)) } })()`)
+    conferir('bater junto no 6/8 é reconhecido', (await diz()).startsWith('Isso!'), await diz()); await foto('compasso-68')
+    for (const l of [320, 360]) { await tela(l, 740); await dormir(120); const ruim = await js(`(() => { const q = document.querySelector('dialog'), c = q.querySelector('.quadro-corpo'), r = []; if (c.scrollWidth > c.clientWidth + 1 || q.scrollWidth > q.clientWidth + 1) r.push('passa da largura'); for (const b of q.querySelectorAll('.compasso button:not([hidden])')) { const x = b.getBoundingClientRect(); if (x.height < 44 || x.width < 34 || b.scrollWidth > b.clientWidth + 1) r.push(b.textContent + ' ' + Math.round(x.width) + '×' + Math.round(x.height)) } return r })()`); conferir(`o compasso cabe em ${l}`, !ruim.length, ruim) }
+    await foto('compasso-360'); await js(`document.querySelector('dialog .compasso-figuras').scrollIntoView()`); await foto('compasso-figuras')
+    await js(`document.querySelector('dialog').close()`); await dormir(200)
     await tocar('[data-ler="ritmo"]'); conferir('ler a teoria da unidade inteira', await js(`document.querySelectorAll('.licao .aula').length`) === 3); await foto('ler-unidade'); await tocar('.licao-seguir'); await dormir(300)
     conferir('fechar a leitura volta à trilha', await js(`!document.querySelector('.licao')`))
     // O braço: um toque de verdade marca a casa, e a tela não volta para o começo

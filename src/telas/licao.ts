@@ -3,6 +3,7 @@ import { acharFrequencia } from '../estudo/afinador'
 import { abrirQuadro, perguntar, temDialogo } from '../dialogo'
 import { el, guardar, lerGuardado } from '../dom'
 import { acordeSoa, notasNoSom } from '../estudo/escuta'
+import { testarCompasso } from '../estudo/testarCompasso'
 import { acender, acorde, braco, desenhar, teclas } from '../estudo/desenhos'
 import { comInstrumento, corrigir, corrigirCaminho, corrigirTeclas, distanciaDaNota, embaralhar, nomeNoExercicio, respostaCerta, type Exercicio, type Resposta, type Sorte } from '../estudo/exercicios'
 import { midiEm, mod12, nomeDoMidi, nomeEm, porExtenso, type Forma, type Lugar } from '../estudo/musica'
@@ -90,7 +91,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
   /** A teoria escrita: explicação, exemplo e resumo. Os sons só tocam quando a pessoa pede. */
   function pagina(aulas: AulaPronta[]): HTMLElement[] {
     return aulas.map((a) => el('article', { className: 'aula' }, el('h1', {}, a.titulo), el('p', { className: 'aula-para' }, a.para),
-      ...a.passos.map((x) => el('section', { className: 'aula-passo' }, el('h2', {}, x.titulo), el('p', {}, x.texto), x.figura && el('div', { className: 'figura' }, desenhar(x.figura)), x.som && ouvir(x.som, x.figura))),
+      ...a.passos.map((x) => el('section', { className: 'aula-passo' }, el('h2', {}, x.titulo), el('p', {}, x.texto), x.figura && el('div', { className: 'figura' }, desenhar(x.figura)), x.som && ouvir(x.som, x.figura), x.testar && testarCompasso(() => sons))),
       a.exemplo && el('section', { className: 'aula-exemplo' }, el('h2', {}, 'Um exemplo resolvido'), el('p', {}, a.exemplo)),
       el('section', { className: 'aula-resumo' }, el('h2', {}, 'Para guardar'), el('ul', {}, ...a.resumo.map((x) => el('li', {}, el('strong', {}, `${x.titulo}. `), x.texto))))))
   }
@@ -507,7 +508,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
   // Enquanto a lição está aberta, as teclas são dela: o R não pode começar uma gravação.
   function tecla(k: KeyboardEvent) {
     if (!elemento.isConnected) return document.removeEventListener('keydown', tecla, true)
-    if (temDialogo() || (k.target as Element).closest?.('input, select')) return
+    if (temDialogo() || (k.target as Element).closest?.('input, select, .compasso .bater')) return
     if (k.ctrlKey || k.metaKey || k.altKey) { if (/^[1-9z]$/i.test(k.key)) { k.preventDefault(); k.stopImmediatePropagation() } return }
     k.stopImmediatePropagation()
     if (k.repeat) return k.preventDefault()

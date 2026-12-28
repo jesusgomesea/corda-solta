@@ -73,6 +73,19 @@ export class Sons {
       return quando
     })
   }
+  /** Um compasso: notas com a duração certa e o clique. Devolve quando começa, ou null se outro som tomou o lugar. */
+  async compasso(notas: { em: number; dura: number }[], cliques: { em: number; forte: boolean }[]): Promise<number | null> {
+    this.parar()
+    const pedido = this.pedido, timbre = this.timbre
+    if (this.ctx.state !== 'running') await this.ctx.resume()
+    if (pedido !== this.pedido) return null
+    const inicio = this.ctx.currentTime + 0.15
+    this.timbre = 'tecla' // a corda some antes de a figura longa acabar
+    for (const n of notas) this.tocarNota(67, inicio + n.em, 0.8, n.dura)
+    this.timbre = timbre
+    for (const c of cliques) this.clique(inicio + c.em, c.forte)
+    return inicio
+  }
   /** Uma nota agora, por cima do que já soa: para o teclado da tela. */
   async nota(midi: number, dura = 0.9) {
     const pedido = this.pedido

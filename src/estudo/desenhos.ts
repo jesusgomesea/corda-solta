@@ -170,3 +170,13 @@ export function acender(dentro: HTMLElement, passos: (Lugar | null)[], quando: n
   }
   requestAnimationFrame(quadro)
 }
+
+/** Desenho da figura, pela duração em colcheias: cabeça, haste, bandeirola e ponto. */
+export function figuraMusical(dura: number): SVGElement {
+  const g = svg('svg', { class: 'figura-musical', viewBox: '0 0 30 40', 'aria-hidden': 'true' }), oca = dura >= 4
+  g.append(svg('ellipse', { cx: 11, cy: 31, rx: 6.5, ry: 4.6, transform: 'rotate(-18 11 31)', fill: oca ? 'none' : 'currentColor', stroke: 'currentColor', 'stroke-width': 2.4 }))
+  if (dura !== 8) g.append(svg('line', { x1: 17.4, x2: 17.4, y1: 29, y2: 5, stroke: 'currentColor', 'stroke-width': 2.2 }))
+  if (dura === 1) g.append(svg('path', { d: 'M17.4 5c1 6 8 7 6 15', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.4 }))
+  if (dura === 3 || dura === 6) g.append(svg('circle', { cx: 24, cy: 30, r: 2.3, fill: 'currentColor' }))
+  return g
+}

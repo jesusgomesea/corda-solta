@@ -4,6 +4,7 @@ import { abrirQuadro } from '../dialogo'
 import { el, lerGuardado, guardar } from '../dom'
 import { alguns, comInstrumento, embaralhar, sorteDe } from '../estudo/exercicios'
 import * as P from '../estudo/progresso'
+import { abrirCompasso } from '../estudo/testarCompasso'
 import { CURSOS, aulaDa, exerciciosDa, licaoDe, type IdCurso, type Unidade } from '../estudo/trilha'
 import { icone } from '../icones'
 import { abrirLicao, type Passo, type PedidoLicao } from './licao'
@@ -71,7 +72,7 @@ export function telaCaminho(ap: Aparelho) {
       if (u.modulo !== n) return []
       const feitas = u.licoes.filter((l) => P.feita(p, l.id)).length
       return [el('section', { className: 'unidade', 'data-unidade': u.id, style: `--cor:${u.cor}` },
-        el('header', {}, el('h3', {}, u.titulo), el('p', {}, u.resumo), el('div', { className: 'fila' }, el('small', {}, feitas === u.licoes.length ? 'Completa' : `${feitas} de ${plural(u.licoes.length, 'lição', 'lições')}`), el('div', { className: 'fila' }, el('button', { 'data-ler': u.id, onclick: () => ler(u) }, 'Ler a teoria'), feitas < u.licoes.length && el('button', { 'data-prova': u.id, onclick: () => prova(u) }, 'Já sei isto')))),
+        el('header', {}, el('h3', {}, u.titulo), el('p', {}, u.resumo), el('div', { className: 'fila' }, el('small', {}, feitas === u.licoes.length ? 'Completa' : `${feitas} de ${plural(u.licoes.length, 'lição', 'lições')}`), el('div', { className: 'fila' }, el('button', { 'data-ler': u.id, onclick: () => ler(u) }, 'Ler a teoria'), u.testar && el('button', { 'data-testar': u.id, onclick: () => abrirCompasso(ap.sons) }, 'Testar um compasso'), feitas < u.licoes.length && el('button', { 'data-prova': u.id, onclick: () => prova(u) }, 'Já sei isto')))),
         el('ol', {}, ...u.licoes.map((l, j) => {
           const estado = P.estadoDa(p, curso.unidades, i, j, agora), fechada = estado === 'fechada'
           const diz = { feita: 'feita', revisar: 'na hora de revisar', agora: 'a próxima', aberta: 'disponível', fechada: 'fechada; faça a anterior para abrir' }[estado]

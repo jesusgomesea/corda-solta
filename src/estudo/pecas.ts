@@ -4,7 +4,7 @@ import * as M from './musica'
 
 export interface Ideia { titulo: string; texto: string; figura?: Figura; som?: Som }
 export interface Licao { id: string; titulo: string; ideias: Ideia[]; exercicios(r: Sorte): Exercicio[] }
-export interface Unidade { id: string; modulo: 1 | 2 | 3 | 4; titulo: string; resumo: string; cor: string; licoes: Licao[] }
+export interface Unidade { id: string; modulo: 1 | 2 | 3 | 4; titulo: string; resumo: string; cor: string; /** Algo para experimentar, sem valer nota. */ testar?: 'compasso'; licoes: Licao[] }
 
 /** Nas respostas do começo, o nome vem antes da letra: "Lá (A)". */
 export const comNome = (nota: string) => `${M.porExtenso(nota)} (${nota})`
