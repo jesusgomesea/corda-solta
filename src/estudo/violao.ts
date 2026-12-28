@@ -1,7 +1,7 @@
 // Curso de violão e guitarra. O `id` da lição faz parte do progresso guardado: não mude.
 import { alguns, embaralhar, escolha, junto, montar, pares, seguidas, somDoAcorde, somDosAcordes, um, verdade, type Exercicio, type Marca, type Sorte } from './exercicios'
 import * as M from './musica'
-import { n, ouvirQual, intervalo, ouvirIntervalo, batida, ritmo, TONS_FACEIS, cifras, type Licao, type Unidade } from './pecas'
+import { comNome, n, ouvirQual, intervalo, ouvirIntervalo, batida, ritmo, TONS_FACEIS, cifras, type Licao, type Unidade } from './pecas'
 
 // ---------- peças que se repetem
 const lugar = (l: M.Lugar) => `${l.corda}ª corda, ${l.casa ? `casa ${l.casa}` : 'solta'}`
@@ -9,7 +9,7 @@ const naturais = (corda: number, ate = 12): M.Lugar[] => Array.from({ length: at
 const marcas = (l: M.Lugar[], forte?: string): Marca[] => l.map((x) => ({ ...x, texto: M.nomeEm(x.corda, x.casa), forte: M.nomeEm(x.corda, x.casa) === forte }))
 const qualNota = (r: Sorte, l: M.Lugar): Exercicio => {
   const nome = M.nomeEm(l.corda, l.casa)
-  return escolha(r, 'Que nota é esta?', nome, nome.length > 1 ? M.SUSTENIDOS : M.NATURAIS, { figura: { tipo: 'braco', marcas: [{ ...l, texto: '?', forte: true }], ate: 12 }, som: seguidas([M.midiEm(l.corda, l.casa)]), porque: `${lugar(l)}: ${n(nome)}.` })
+  return escolha(r, 'Que nota é esta?', comNome(nome), (nome.length > 1 ? M.SUSTENIDOS : M.NATURAIS).map(comNome), { figura: { tipo: 'braco', marcas: [{ ...l, texto: '?', forte: true }], ate: 12 }, som: seguidas([M.midiEm(l.corda, l.casa)]), porque: `${lugar(l)}: ${n(nome)}.` })
 }
 const acheNota = (corda: number, nome: string): Exercicio => ({
   tipo: 'braco', pergunta: `Ache ${n(nome)} na ${corda}ª corda.`, corda, ate: 12,
@@ -35,16 +35,6 @@ export const VIOLAO: Unidade[] = [
         escolha(r, 'Perto da ponte o som fica brilhante; perto do braço, aveludado. O que mudou?', 'O timbre', ['A altura', 'A duração', 'O ritmo']),
         verdade('A batida da música é o ritmo dela.', true, 'Ritmo é a organização das durações.')
       ] },
-      { id: 'sons.cordas', titulo: 'As seis cordas', ideias: [
-        { titulo: 'Conte de baixo para cima', texto: 'A 1ª corda é a mais fina e fica embaixo. A 6ª é a mais grossa e fica em cima. Soltas, da 6ª para a 1ª: Mi, Lá, Ré, Sol, Si, Mi.', figura: { tipo: 'braco', ate: 3, marcas: marcas([6, 5, 4, 3, 2, 1].map((corda) => ({ corda, casa: 0 }))) }, som: seguidas([40, 45, 50, 55, 59, 64], 0.45) },
-        { titulo: 'Em cifras', texto: 'As mesmas notas em letras: E A D G B E. As duas pontas são Mi, com duas oitavas de distância.' }
-      ], exercicios: (r) => [
-        montar(r, 'Ponha as cordas em ordem, da 6ª para a 1ª.', ['Mi', 'Lá', 'Ré', 'Sol', 'Si', 'Mi'], [], { som: seguidas([40, 45, 50, 55, 59, 64], 0.4) }),
-        pares(r, 'Ligue a corda à nota.', [['6ª', 'Mi grave'], ['5ª', 'Lá'], ['4ª', 'Ré'], ['3ª', 'Sol'], ['2ª', 'Si'], ['1ª', 'Mi agudo']], 5),
-        ...alguns(r, [5, 4, 3, 2], 3).map((c) => escolha(r, `Que nota é a ${c}ª corda solta?`, M.nomeEm(c, 0), M.NATURAIS, { som: seguidas([M.midiEm(c, 0)]) })),
-        escolha(r, 'Qual corda é a mais grossa?', 'A 6ª', ['A 1ª', 'A 3ª', 'A 5ª']),
-        toque(6, 0), toque(1, 0)
-      ] },
       { id: 'sons.cifras', titulo: 'Sete notas, sete letras', ideias: [
         { titulo: 'A começa no Lá', texto: 'As cifras são as notas em letras: A é Lá, B é Si, C é Dó, D é Ré, E é Mi, F é Fá e G é Sol. Depois do Sol, volta ao Lá.', som: seguidas([57, 59, 60, 62, 64, 65, 67], 0.35) }
       ], exercicios: (r) => [
@@ -53,6 +43,16 @@ export const VIOLAO: Unidade[] = [
         ...alguns(r, M.NATURAIS, 3).map((x) => escolha(r, `Qual é a cifra de ${M.porExtenso(x)}?`, x, M.NATURAIS)),
         ...alguns(r, M.NATURAIS, 2).map((x) => { const i = M.NATURAIS.indexOf(x); return escolha(r, `Que nota vem depois de ${M.porExtenso(x)}?`, M.porExtenso(M.NATURAIS[(i + 1) % 7]), M.NATURAIS.map(M.porExtenso)) }),
         pares(r, 'De novo, mais rápido.', M.NATURAIS.map((x) => [M.porExtenso(x), x] as const), 5)
+      ] },
+      { id: 'sons.cordas', titulo: 'As seis cordas', ideias: [
+        { titulo: 'Conte de baixo para cima', texto: 'A 1ª corda é a mais fina e fica embaixo. A 6ª é a mais grossa e fica em cima. Soltas, da 6ª para a 1ª: Mi, Lá, Ré, Sol, Si, Mi.', figura: { tipo: 'braco', ate: 3, marcas: marcas([6, 5, 4, 3, 2, 1].map((corda) => ({ corda, casa: 0 }))) }, som: seguidas([40, 45, 50, 55, 59, 64], 0.45) },
+        { titulo: 'Em cifras', texto: 'As mesmas notas em letras: E A D G B E. As duas pontas são Mi, com duas oitavas de distância.' }
+      ], exercicios: (r) => [
+        montar(r, 'Ponha as cordas em ordem, da 6ª para a 1ª.', ['Mi', 'Lá', 'Ré', 'Sol', 'Si', 'Mi'], [], { som: seguidas([40, 45, 50, 55, 59, 64], 0.4) }),
+        pares(r, 'Ligue a corda à nota.', [['6ª', 'Mi grave'], ['5ª', 'Lá'], ['4ª', 'Ré'], ['3ª', 'Sol'], ['2ª', 'Si'], ['1ª', 'Mi agudo']], 5),
+        ...alguns(r, [5, 4, 3, 2], 3).map((c) => escolha(r, `Que nota é a ${c}ª corda solta?`, comNome(M.nomeEm(c, 0)), M.NATURAIS.map(comNome), { som: seguidas([M.midiEm(c, 0)]) })),
+        escolha(r, 'Qual corda é a mais grossa?', 'A 6ª', ['A 1ª', 'A 3ª', 'A 5ª']),
+        toque(6, 0), toque(1, 0)
       ] },
       { id: 'sons.afinar', titulo: 'Afinar', ideias: [
         { titulo: 'Sempre subindo', texto: 'Afine subindo até a nota. Se passar, desça um pouco e suba de novo: a corda segura melhor.' },
@@ -144,7 +144,7 @@ export const VIOLAO: Unidade[] = [
       ], exercicios: (r) => [
         ...alguns(r, [1, 2, 3, 4], 3).map((c) => acheNota(c, um(r, M.NATURAIS))),
         ...[0, 1, 2].map(() => { const c = um(r, [1, 2, 3, 4]); return qualNota(r, um(r, naturais(c).filter((l) => l.casa > 0))) }),
-        escolha(r, 'A 2ª corda na casa 12 é que nota?', 'B', M.NATURAIS),
+        escolha(r, 'A 2ª corda na casa 12 é que nota?', comNome('B'), M.NATURAIS.map(comNome)),
         toque(4, um(r, [2, 3, 5]))
       ] }
     ]
@@ -159,7 +159,7 @@ export const VIOLAO: Unidade[] = [
         escolha(r, 'O que quer dizer 0?', 'Corda solta', ['Não tocar', 'Casa 10', 'Abafar']),
         pares(r, 'Ligue o sinal à técnica.', [['H', 'hammer-on'], ['P', 'pull-off'], ['sl.', 'slide'], ['x', 'nota abafada']]),
         escolha(r, 'Números empilhados na mesma coluna…', 'soam juntos', ['soam em sequência', 'são dedos', 'são repetições']),
-        ...alguns(r, [[6, 3], [5, 3], [3, 2], [2, 1], [1, 3], [4, 2]] as const, 3).map(([corda, casa]) => escolha(r, `Na tablatura há um ${casa} na linha da ${corda}ª corda. Que nota é?`, M.nomeEm(corda, casa), M.NATURAIS, { som: seguidas([M.midiEm(corda, casa)]) }))
+        ...alguns(r, [[6, 3], [5, 3], [3, 2], [2, 1], [1, 3], [4, 2]] as const, 3).map(([corda, casa]) => escolha(r, `Na tablatura há um ${casa} na linha da ${corda}ª corda. Que nota é?`, comNome(M.nomeEm(corda, casa)), M.NATURAIS.map(comNome), { som: seguidas([M.midiEm(corda, casa)]) }))
       ] },
       { id: 'leitura.diagrama', titulo: 'Diagrama de acorde', ideias: [
         { titulo: 'O braço em pé', texto: 'As linhas verticais são as cordas, com a 6ª à esquerda. As horizontais são os trastes. Bolinha é onde apertar; ○ em cima é corda solta que soa; × é corda que não soa.', figura: { tipo: 'acorde', nome: 'C', forma: M.FORMAS.C }, som: somDoAcorde('C') }
@@ -174,7 +174,7 @@ export const VIOLAO: Unidade[] = [
         { titulo: 'Linhas e espaços', texto: 'Na clave de Sol, as linhas são Mi, Sol, Si, Ré e Fá, de baixo para cima. Os espaços são Fá, Lá, Dó e Mi.', figura: { tipo: 'pauta', passo: 2 } },
         { titulo: 'Uma oitava abaixo', texto: 'Violão e guitarra soam uma oitava abaixo do que está escrito. É só para caber melhor na pauta.' }
       ], exercicios: (r) => [
-        ...alguns(r, [0, 1, 2, 3, 4, 5, 6, 7, 8], 5).map((passo) => { const nome = M.NATURAIS[(2 + passo) % 7]; return escolha(r, 'Que nota está escrita?', nome, M.NATURAIS, { figura: { tipo: 'pauta', passo }, porque: `${passo % 2 ? 'Espaço' : 'Linha'} ${Math.floor(passo / 2) + 1}: ${n(nome)}.` }) }),
+        ...alguns(r, [0, 1, 2, 3, 4, 5, 6, 7, 8], 5).map((passo) => { const nome = M.NATURAIS[(2 + passo) % 7]; return escolha(r, 'Que nota está escrita?', comNome(nome), M.NATURAIS.map(comNome), { figura: { tipo: 'pauta', passo }, porque: `${passo % 2 ? 'Espaço' : 'Linha'} ${Math.floor(passo / 2) + 1}: ${n(nome)}.` }) }),
         montar(r, 'As linhas, de baixo para cima.', ['Mi', 'Sol', 'Si', 'Ré', 'Fá']),
         montar(r, 'Os espaços, de baixo para cima.', ['Fá', 'Lá', 'Dó', 'Mi'])
       ] }

@@ -6,7 +6,7 @@ import * as M from '../src/estudo/musica'
 import * as P from '../src/estudo/progresso'
 import { conferirRitmo, instantes } from '../src/estudo/ritmo'
 import { corda, tecla } from '../src/estudo/som'
-import { CURSOS, LICOES, TRILHA as TUDO, cursoDa, exerciciosDa } from '../src/estudo/trilha'
+import { CURSOS, LICOES, TRILHA as TUDO, aulaDa, cursoDa, exerciciosDa } from '../src/estudo/trilha'
 
 // ---------- teoria, conferida com as tabelas e os gabaritos da apostila
 test('escalas maiores, com a letra certa em cada nota', () => {
@@ -96,6 +96,33 @@ test('todo exercício de toda lição tem resposta, em cem sorteios', () => {
   }
 })
 
+const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+test('toda lição tem aula de verdade', () => {
+  for (const l of LICOES) {
+    const a = aulaDa(l.id)
+    assert.ok(a.para && a.passos.length >= 2 && a.exemplo, l.id)
+    const palavras = [a.para, a.exemplo, ...a.passos.map((p) => p.texto)].join(' ').split(/\s+/).length
+    assert.ok(palavras >= 70, `${l.id}: só ${palavras} palavras`)
+    for (const p of a.passos) for (const g of p.som?.grupos ?? []) assert.ok(g.length && g.every((x) => x >= 28 && x <= 96), l.id)
+    for (const p of a.passos) if (p.figura?.tipo === 'teclas') { const f = p.figura; assert.ok(!M.ehPreta(f.de!) && !M.ehPreta(f.ate!) && f.marcas.every((m) => m.midi >= f.de! && m.midi <= f.ate!), l.id) }
+  }
+})
+test('nenhuma pergunta cobra o que ainda não foi ensinado', () => {
+  const faltam = new Set<string>()
+  for (const c of CURSOS) {
+    let ensinado = ''
+    for (const l of c.unidades.flatMap((u) => u.licoes)) {
+      ensinado += ' ' + semAcento(JSON.stringify(aulaDa(l.id)))
+      const sabe = (t: string) => { const p = semAcento(t).match(/[a-z]{5,}/g) ?? []; return !p.length || p.some((x) => ensinado.includes(x.slice(0, 5))) }
+      for (let s = 1; s <= 12; s++) for (const e of exerciciosDa(l.id, sorteDe(s * 7919), true)) {
+        // Do verdadeiro ou falso, o que precisa ter sido dito é o assunto da frase.
+        const cobra = e.tipo === 'escolha' ? [/^(Verdadeiro|Falso)$/.test(e.opcoes[e.certa]) ? e.pergunta : e.opcoes[e.certa]] : e.tipo === 'pares' ? e.pares.flat() : e.tipo === 'montar' ? e.certa : []
+        for (const t of cobra) if (!sabe(t)) faltam.add(`${l.id}: ${e.pergunta} => ${t}`)
+      }
+    }
+  }
+  assert.deepEqual([...faltam], [])
+})
 test('sem instrumento, toda aula continua completa', () => {
   for (const l of LICOES) for (let s = 1; s <= 30; s++) {
     const sem = exerciciosDa(l.id, sorteDe(s * 7919), false), com = exerciciosDa(l.id, sorteDe(s * 7919), true)

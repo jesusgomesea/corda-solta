@@ -1,7 +1,7 @@
 // Curso de teclado e piano. O `id` da lição faz parte do progresso guardado: não mude.
 import { alguns, embaralhar, escolha, junto, montar, pares, seguidas, um, verdade, type Exercicio, type Figura, type MarcaTecla, type NasTeclas, type Som, type Sorte } from './exercicios'
 import * as M from './musica'
-import { TONS_FACEIS, batida, cifras, n, ritmo, type Unidade } from './pecas'
+import { TONS_FACEIS, batida, cifras, comNome, n, ritmo, type Unidade } from './pecas'
 
 // ---------- peças que se repetem
 const BRANCAS = [60, 62, 64, 65, 67, 69, 71]
@@ -15,7 +15,7 @@ const melodia = (pergunta: string, notas: number[], porque?: string, de = 60, at
 const monte = (cifra: string, pergunta = `Monte ${cifra} nas teclas.`): NasTeclas => ({ tipo: 'teclas', modo: 'todas', certos: M.alturas(cifra, 60), oitava: true, de: 60, ate: 84, pergunta, porque: `Notas de ${cifra}: ${M.notasDoAcorde(cifra).join(', ')}.` })
 const INVERSOES = ['posição fundamental', '1ª inversão', '2ª inversão', '3ª inversão']
 const inverta = (cifra: string, qual: number): NasTeclas => ({ tipo: 'teclas', modo: 'todas', certos: M.inversao(cifra, qual), de: 60, ate: 84, pergunta: `Monte ${cifra} na ${INVERSOES[qual]}, a partir de ${n(nome(M.inversao(cifra, qual)[0]))}.`, porque: `De baixo para cima: ${M.inversao(cifra, qual).map((x) => nome(x)).join(', ')}.` })
-const queTecla = (r: Sorte, midi: number, bemol = false): Exercicio => escolha(r, 'Que nota é esta?', nome(midi, bemol), M.ehPreta(midi) ? PRETAS.map((x) => nome(x, bemol)) : M.NATURAIS, { figura: { tipo: 'teclas', marcas: [{ midi, texto: '?' }], de: 60, ate: 72 }, som: seguidas([midi]) })
+const queTecla = (r: Sorte, midi: number, bemol = false): Exercicio => escolha(r, 'Que nota é esta?', comNome(nome(midi, bemol)), (M.ehPreta(midi) ? PRETAS.map((x) => nome(x, bemol)) : M.NATURAIS).map(comNome), { figura: { tipo: 'teclas', marcas: [{ midi, texto: '?' }], de: 60, ate: 72 }, som: seguidas([midi]) })
 const queAcorde = (r: Sorte, cifra: string, outros: string[], qual = 0): Exercicio => escolha(r, 'Que acorde é este?', cifra, outros, { figura: fig(M.inversao(cifra, qual), undefined, 60, 84), som: junto(M.inversao(cifra, qual)) })
 const toque = (midi: number): Exercicio => ({ tipo: 'tocar', nota: midi, pergunta: `No seu teclado, toque ${n(nome(midi))}${midi === 60 ? ', o Dó central' : ''}.`, figura: fig([midi], undefined, 60, 76) })
 const toqueAcorde = (cifra: string): Exercicio => ({ tipo: 'tocar', acorde: cifra, pergunta: `No seu teclado, toque ${cifra} e deixe soar.`, figura: fig(M.alturas(cifra, 60), undefined, 60, 84) })
@@ -25,7 +25,7 @@ const comBaixo = (c: string) => [36 + M.classeDe(M.lerCifra(c).tonica), ...M.alt
 const acordes = (l: string[], passo = 1): Som => ({ grupos: l.map(comBaixo), passo })
 const naPauta = (r: Sorte, passo: number, clave: 'sol' | 'fa'): Exercicio => {
   const nota = M.NATURAIS[(((clave === 'sol' ? 2 : 4) + passo) % 7 + 7) % 7]
-  return escolha(r, 'Que nota está escrita?', nota, M.NATURAIS, { figura: { tipo: 'pauta', passo, clave }, porque: `É ${n(nota)}.` })
+  return escolha(r, 'Que nota está escrita?', comNome(nota), M.NATURAIS.map(comNome), { figura: { tipo: 'pauta', passo, clave }, porque: `É ${n(nota)}.` })
 }
 const CINCO = [60, 62, 64, 65, 67], ESCALA = [60, 62, 64, 65, 67, 69, 71, 72]
 

@@ -14,13 +14,14 @@ npm run tipos
 npm run celular    # faz as 141 lições em 320 e 360 pontos, Voltar, microfone e sem internet; fotos em fotos/
 ```
 
-## Estado (28/12/2026, versão 0.2.1)
+## Estado (28/12/2026, versão 0.3.0)
 
-Completo e testado no Chrome com tela de celular simulada. O código fica em https://github.com/jesusgomesea/corda-solta (público). O Jesus escolheu publicar pelo Netlify, configurado em `netlify.toml`: cada envio à `main` atualiza o site, então só envie quando ele pedir. O Jesus testou o curso de violão no celular dele em 28/12/2026, com som e microfone, e funcionou. Teclado e Canto (0.2.0) só foram testados com som simulado, e ninguém da área revisou o conteúdo.
+Completo e testado no Chrome com tela de celular simulada. O código fica em https://github.com/jesusgomesea/corda-solta (público). O Jesus escolheu publicar pelo Netlify, configurado em `netlify.toml`: cada envio à `main` atualiza o site, então só envie quando ele pedir. O Jesus testou o curso de violão no celular dele em 28/12/2026, com som e microfone, e funcionou. Teclado e Canto (0.2.0) só foram testados com som simulado. O Jesus disse que um professor validou as lições; a teoria (0.3.0) veio depois disso.
 
 ## Regras
 
 - Nada sai do aparelho da pessoa: sem contas, sem métricas, sem recurso de outro endereço. A CSP em `index.html` garante isso; não afrouxe.
+- Primeiro a aula, depois as perguntas: nada é cobrado sem ter sido explicado.
 - Ninguém precisa ter instrumento: a prática só entra para quem liga "Tenho…".
 - O microfone só abre quando a pessoa toca no botão, e `fechar()` da lição o solta. O som não é gravado.
 - O `id` da lição e da unidade faz parte do progresso guardado no navegador de cada um: nunca mude. As chaves são `cordasolta.*`.

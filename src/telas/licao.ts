@@ -1,6 +1,6 @@
 // Uma lição, do começo ao fim: explica, pergunta, corrige e repete o que foi errado.
 import { acharFrequencia } from '../estudo/afinador'
-import { perguntar, temDialogo } from '../dialogo'
+import { abrirQuadro, perguntar, temDialogo } from '../dialogo'
 import { el, guardar, lerGuardado } from '../dom'
 import { acordeSoa, notasNoSom } from '../estudo/escuta'
 import { acorde, braco, desenhar, teclas } from '../estudo/desenhos'
@@ -9,7 +9,7 @@ import { mod12, nomeDoMidi, nomeEm, porExtenso, type Forma, type Lugar } from '.
 import { conferirRitmo, instantes } from '../estudo/ritmo'
 import type { Ouvido } from '../estudo/ouvido'
 import type { Sons } from '../estudo/som'
-import type { Ideia } from '../estudo/trilha'
+import type { AulaPronta, Ideia } from '../estudo/trilha'
 import { icone } from '../icones'
 
 export interface Passo { exercicio: Exercicio; /** Lição de onde veio. */ licao: string }
@@ -17,6 +17,8 @@ export interface Resultado { /** Parte acertada de primeira, no total e por liç
 export interface PedidoLicao {
   titulo: string
   ideias: Ideia[]
+  /** A teoria, em uma página para ler com calma. Sem `passos`, é só leitura. */
+  aulas?: AulaPronta[]
   passos: Passo[]
   /** Na prova, erro não volta no fim. */
   prova?: boolean
@@ -34,6 +36,8 @@ interface Vez {
   /** Resposta pronta para conferir, ou null. */
   pronta?(): boolean
   conferir?(): { certo: boolean; recado?: string }
+  /** Mostra a resposta para quem não sabe. */
+  revelar?(): void
   tecla?(e: KeyboardEvent): boolean
   soltar?(): void
 }
@@ -43,7 +47,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
   const fila: Passo[] = [...pedido.passos]
   const total = fila.length + pedido.ideias.length
   const primeiras = new Map<Passo, boolean>()
-  let ideia = 0, feitos = 0, vez: Vez | null = null, fase: 'ideia' | 'responde' | 'corrigido' | 'fim' = 'ideia'
+  let ideia = 0, feitos = 0, vez: Vez | null = null, fase: 'aula' | 'ideia' | 'responde' | 'corrigido' | 'fim' = 'ideia'
   let quadro = 0, correcao = 0
   sons.timbre = pedido.timbre
   const barra = el('i', {})
@@ -51,10 +55,12 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
   const recado = el('div', { className: 'licao-recado', role: 'status' })
   const botao = el('button', { className: 'principal licao-seguir', onclick: () => seguir() }, 'Continuar')
   const pular = el('button', { className: 'licao-pular', hidden: true, onclick: () => semInstrumento() }, pedido.agoraNao)
-  const rodape = el('footer', { className: 'licao-rodape' }, recado, el('div', { className: 'fila' }, pular, botao))
+  const naoSei = el('button', { className: 'licao-nao-sei', hidden: true, onclick: () => { if (fase !== 'responde') return; vez?.revelar?.(); corrigido(false, 'Tudo bem não saber. Leia com calma: ela volta daqui a pouco.'); sons.parar(); rodape.dataset.estado = 'neutro' } }, 'Não sei')
+  const verAula = el('button', { className: 'licao-ver-aula', title: 'Rever a aula', hidden: true, onclick: () => { sons.parar(); const q = abrirQuadro('Rever a aula', ...pagina(pedido.aulas!), el('div', { className: 'fila quadro-acoes' }, el('button', { className: 'principal', onclick: () => q.close() }, 'Voltar à pergunta'))); q.classList.add('quadro-aula'); q.addEventListener('close', () => sons.parar()) } }, 'Aula')
+  const rodape = el('footer', { className: 'licao-rodape' }, recado, el('div', { className: 'fila' }, pular, naoSei, botao))
   const elemento = el('section', { className: 'licao', 'aria-label': pedido.titulo },
     el('header', {}, el('button', { className: 'so-icone', title: 'Sair da lição (Esc)', 'aria-label': 'Sair da lição', onclick: () => void sair() }, icone('fechar')),
-      el('div', { className: 'licao-barra', role: 'progressbar', 'aria-label': 'Andamento da lição' }, barra), el('small', {}, pedido.titulo)), corpo, rodape)
+      el('div', { className: 'licao-barra', role: 'progressbar', 'aria-label': 'Andamento da lição' }, barra), el('small', {}, pedido.titulo), verAula), corpo, rodape)
 
   const ouvir = (som: NonNullable<Exercicio['som']>) => el('button', { className: 'licao-ouvir', title: 'Ouvir (O)', 'data-ouvir': true, onclick: () => void sons.tocar(som) }, icone('som'), 'Ouvir')
   /** Cantar tem o seu próprio Ouvir, porque a oitava da referência muda. */
@@ -69,6 +75,24 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
     sons.parar()
   }
   function fechar() { calar(); mic.fechar(); fase = 'fim'; pedido.sair() }
+
+  /** A teoria escrita: explicação, exemplo e resumo. Os sons só tocam quando a pessoa pede. */
+  function pagina(aulas: AulaPronta[]): HTMLElement[] {
+    return aulas.map((a) => el('article', { className: 'aula' }, el('h1', {}, a.titulo), el('p', { className: 'aula-para' }, a.para),
+      ...a.passos.map((x) => el('section', {}, el('h2', {}, x.titulo), el('p', {}, x.texto), x.figura && el('div', { className: 'figura' }, desenhar(x.figura)), x.som && ouvir(x.som))),
+      a.exemplo && el('section', { className: 'aula-exemplo' }, el('h2', {}, 'Um exemplo resolvido'), el('p', {}, a.exemplo)),
+      el('section', { className: 'aula-resumo' }, el('h2', {}, 'Para guardar'), el('ul', {}, ...a.resumo.map((x) => el('li', {}, el('strong', {}, `${x.titulo}. `), x.texto))))))
+  }
+  function mostrarAula() {
+    calar()
+    fase = 'aula'
+    corpo.replaceChildren(el('div', { className: 'aulas' }, ...pagina(pedido.aulas!)))
+    corpo.scrollTop = 0
+    recado.replaceChildren(); rodape.dataset.estado = ''
+    botao.textContent = pedido.passos.length ? 'Entendi, vamos praticar' : 'Fechar'; botao.disabled = botao.hidden = false
+    pular.hidden = naoSei.hidden = verAula.hidden = true
+    andar()
+  }
 
   function mostrarIdeia() {
     calar()
@@ -97,6 +121,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
     botao.textContent = vez.conferir ? 'Conferir' : 'Pular'
     pular.hidden = !comInstrumento(e)
     botao.hidden = e.tipo === 'pares' // confere sozinho, a cada par
+    naoSei.hidden = !vez.conferir; verAula.hidden = !pedido.aulas
     conferirPronta(); andar()
     if (som) void sons.tocar(e.som!)
   }
@@ -114,7 +139,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
     fila.shift()
     if (certo || pedido.prova || !vale) feitos++
     else fila.push(passo) // volta no fim, até acertar
-    botao.textContent = 'Continuar'; botao.disabled = botao.hidden = false; pular.hidden = true
+    botao.textContent = 'Continuar'; botao.disabled = botao.hidden = false; pular.hidden = naoSei.hidden = true
     andar()
     sons.sinal(certo)
     for (const b of corpo.querySelectorAll<HTMLElement>('button:not([data-ouvir]), .alvo, .tecla')) b.style.pointerEvents = 'none'
@@ -123,6 +148,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
 
   function seguir() {
     if (fase === 'fim') return fechar()
+    if (fase === 'aula') return pedido.passos.length ? proximo() : fechar()
     if (fase === 'ideia') { ideia++; feitos++; return ideia < pedido.ideias.length ? mostrarIdeia() : proximo() }
     if (fase === 'corrigido') return proximo()
     if (!vez) return
@@ -149,10 +175,10 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
     feitos = total; andar()
     recado.replaceChildren(); rodape.dataset.estado = ''
     corpo.replaceChildren(...pedido.fim({ acerto, porLicao: Object.fromEntries(Object.entries(porLicao).map(([k, [c, t]]) => [k, c / t])) }))
-    botao.textContent = 'Voltar à trilha'; botao.disabled = false; pular.hidden = true
+    botao.textContent = 'Voltar à trilha'; botao.disabled = false; pular.hidden = naoSei.hidden = verAula.hidden = true
   }
   async function sair(): Promise<boolean> {
-    if (fase !== 'fim' && feitos > 0 && !await perguntar({ titulo: 'Sair da lição?', texto: 'O que você fez nesta lição não fica guardado.', sim: 'Sair' })) return false
+    if (fase !== 'fim' && fase !== 'aula' && (feitos > 0 || primeiras.size > 0) && !await perguntar({ titulo: 'Sair da lição?', texto: 'O que você fez nesta lição não fica guardado.', sim: 'Sair' })) return false
     fechar()
     return true
   }
@@ -164,7 +190,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
         let escolhida = -1
         const botoes = e.opcoes.map((o, i) => el('button', { className: 'opcao', 'aria-pressed': 'false', onclick: () => por(i) }, el('kbd', {}, String(i + 1)), el('span', {}, o)))
         const por = (i: number) => { if (fase !== 'responde' || !botoes[i]) return; escolhida = i; botoes.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); conferirPronta() }
-        return { corpo: [el('div', { className: `opcoes${e.opcoes.every((o) => o.length < 14) ? ' curtas' : ''}` }, ...botoes)], pronta: () => escolhida >= 0, tecla: (k) => { const i = Number(k.key) - 1; if (!(i >= 0 && i < botoes.length)) return false; por(i); return true },
+        return { corpo: [el('div', { className: `opcoes${e.opcoes.every((o) => o.length < 14) ? ' curtas' : ''}` }, ...botoes)], pronta: () => escolhida >= 0, revelar: () => botoes[e.certa].classList.add('certa'), tecla: (k) => { const i = Number(k.key) - 1; if (!(i >= 0 && i < botoes.length)) return false; por(i); return true },
           conferir: () => { const certo = corrigir(e, escolhida); botoes[e.certa].classList.add('certa'); if (!certo) botoes[escolhida].classList.add('errada'); return { certo } } }
       }
       case 'montar': {
@@ -204,7 +230,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
         const caixa = el('div', { className: 'figura clicavel' })
         const redesenhar = (certos: Lugar[] = []) => { const onde = caixa.querySelector('.rolavel')?.scrollLeft; caixa.replaceChildren(braco({ ate: e.ate, corda: e.corda, marcas: [...certos.map((l) => ({ ...l, texto: nomeEm(l.corda, l.casa), forte: true })), ...(escolhido && !certos.some((c) => c.corda === escolhido!.corda && c.casa === escolhido!.casa) ? [{ ...escolhido, texto: fase === 'responde' && !certos.length ? '?' : nomeEm(escolhido.corda, escolhido.casa) }] : [])], aoClicar: (l) => { if (fase === 'responde') { escolhido = l; redesenhar(); conferirPronta() } } })); if (onde !== undefined) { caixa.dataset.fixo = '1'; const r = caixa.querySelector('.rolavel')!; r.scrollLeft = onde } }
         redesenhar()
-        return { corpo: [caixa], pronta: () => !!escolhido, conferir: () => { const certo = corrigir(e, escolhido!); redesenhar(e.certos); return { certo } } }
+        return { corpo: [caixa], pronta: () => !!escolhido, revelar: () => redesenhar(e.certos), conferir: () => { const certo = corrigir(e, escolhido!); redesenhar(e.certos); return { certo } } }
       }
       case 'desenhar': {
         let forma: Forma = [0, 0, 0, 0, 0, 0]
@@ -216,7 +242,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
           redesenhar()
         } }))
         redesenhar()
-        return { corpo: [caixa, el('p', { className: 'nota' }, 'Toque nas casas. Em cima da corda, alterne entre solta (○) e sem tocar (×).')], pronta: () => true, conferir: () => { const certo = corrigir(e, forma as Resposta); if (!certo) redesenhar(e.forma); return { certo } } }
+        return { corpo: [caixa, el('p', { className: 'nota' }, 'Toque nas casas. Em cima da corda, alterne entre solta (○) e sem tocar (×).')], pronta: () => true, revelar: () => redesenhar(e.forma), conferir: () => { const certo = corrigir(e, forma as Resposta); if (!certo) redesenhar(e.forma); return { certo } } }
       }
       case 'ritmo': return vezRitmo(e)
       case 'tocar': return vezTocar(e)
@@ -327,6 +353,7 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
     redesenhar()
     return { corpo: [caixa, ...(e.modo === 'ordem' ? [linha] : []), ...(e.modo === 'uma' ? [] : [apagar])],
       pronta: () => (e.modo === 'uma' ? tocadas.length === 1 : e.modo === 'ordem' ? tocadas.length === e.certos.length : tocadas.length > 1),
+      revelar: () => redesenhar(e.modo === 'uma' ? [e.certos[0]] : e.certos),
       conferir: () => { const certo = corrigirTeclas(e, tocadas); redesenhar(certo ? tocadas : e.modo === 'uma' ? [e.certos[0]] : e.certos); return { certo } },
       tecla: (k) => { if (k.key !== 'Backspace' || !tocadas.length) return false; tocadas = tocadas.slice(0, -1); redesenhar(); return true } }
   }
@@ -438,6 +465,6 @@ export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elem
     if (k.key === ' ' && !noBotao) k.preventDefault()
   }
   document.addEventListener('keydown', tecla, true)
-  if (pedido.ideias.length) mostrarIdeia(); else proximo()
+  if (pedido.aulas) mostrarAula(); else if (pedido.ideias.length) mostrarIdeia(); else proximo()
   return { elemento, tentarSair: sair }
 }

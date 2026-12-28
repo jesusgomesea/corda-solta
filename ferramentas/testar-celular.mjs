@@ -102,7 +102,7 @@ try {
       await tela(...(i % 2 ? [320, 568] : [360, 740]))
       await js(`document.querySelector('[data-licao="${id}"]').click()`); await dormir(120)
       await fazer(async () => {
-        const [ruim, tipo] = await js(`[${CABE}, document.querySelector('.licao .exercicio')?.classList[1] ?? 'ideia']`)
+        const [ruim, tipo] = await js(`[${CABE}, document.querySelector('.licao .exercicio')?.classList[1] ?? 'aula']`)
         if (ruim.length) { conferir(`${id}, ${tipo}`, false, [ruim, await js(`document.querySelector('.licao h1, .licao h2').textContent`)]); if (falhas < 4) await foto(`falha-${parte}-${falhas}`) }
         if (!vistos.has(tipo) && i % 2 === 0) { vistos.add(tipo); await foto(`m${parte}-${tipo}`) }
       })
@@ -117,7 +117,11 @@ try {
     await foto('inicio')
     await tocar('[data-continuar]')
     conferir('o toque abre a primeira lição', await js(`document.querySelector('.licao header small').textContent`) === 'O que é um som')
-    await foto('ideia'); await tocar('.licao-seguir')
+    conferir('começa pela aula, com exemplo e resumo', await js(`document.querySelectorAll('.aula section').length >= 5 && !!document.querySelector('.aula-exemplo')`)); await foto('aula')
+    await js(`document.querySelector('.licao-corpo').scrollTop = 1e5`); await foto('aula-fim'); await tocar('.licao-seguir'); await foto('pergunta')
+    await tocar('.licao-ver-aula'); await foto('rever'); conferir('dá para reler a aula', await js(`!!document.querySelector('dialog .aula')`)); await js(`document.querySelector('dialog').close()`)
+    for (let i = 0; i < 20 && !await js(`!!document.querySelector('.licao .exercicio.escolha')`); i++) await js(RESPONDER)
+    await tocar('.licao-nao-sei'); await foto('nao-sei'); conferir('"Não sei" mostra a resposta', await js(`!!document.querySelector('.licao .opcao.certa')`))
     // Botão Voltar do celular
     await js('history.back()'); await dormir(400)
     conferir('Voltar pergunta antes de sair', await js(`!!document.querySelector('dialog[open]') && !!document.querySelector('.licao')`))
@@ -126,12 +130,14 @@ try {
     await js('history.back()'); await dormir(400); await tocar('dialog .principal'); await dormir(400)
     conferir('confirmar sai da lição, e não do site', await js(`!document.querySelector('.licao') && !!document.querySelector('.modulos')`) && (await js('location.href')) === raiz)
     await tocar('[data-continuar]'); await fazer(); await foto('fim'); await js(`document.querySelector('.licao-seguir').click()`); await dormir(400)
-    conferir('acabar uma lição guarda e abre a seguinte', !!(await progresso()).licoes['sons.propriedades'] && await js(`document.querySelector('.no.agora').dataset.licao`) === 'sons.cordas')
+    conferir('acabar uma lição guarda e abre a seguinte', !!(await progresso()).licoes['sons.propriedades'] && await js(`document.querySelector('.no.agora').dataset.licao`) === 'sons.cifras')
     conferir('depois da lição, o Voltar não fica preso', !(await js('history.state?.licao')))
     conferir('o dia cabe em uma linha', await js(`document.querySelector('.dia').offsetHeight < 90`)); await foto('caminho')
 
+    await tocar('[data-ler="ritmo"]'); conferir('ler a teoria da unidade inteira', await js(`document.querySelectorAll('.licao .aula').length`) === 3); await foto('ler-unidade'); await tocar('.licao-seguir'); await dormir(300)
+    conferir('fechar a leitura volta à trilha', await js(`!document.querySelector('.licao')`))
     // O braço: um toque de verdade marca a casa, e a tela não volta para o começo
-    await js(`(() => { const p = JSON.parse(localStorage.getItem('cordasolta.estudo')); for (const k of ['braco.semitom', 'braco.acidentes', 'ritmo.figuras']) p.licoes[k] = { vezes: 1, melhor: 1, nivel: 5, ultima: '2026-12-28' }; localStorage.setItem('cordasolta.estudo', JSON.stringify(p)) })()`)
+    await js(`(() => { const p = JSON.parse(localStorage.getItem('cordasolta.estudo')); for (const k of ['sons.cifras', 'braco.semitom', 'braco.acidentes', 'ritmo.figuras']) p.licoes[k] = { vezes: 1, melhor: 1, nivel: 5, ultima: '2026-12-28' }; localStorage.setItem('cordasolta.estudo', JSON.stringify(p)) })()`)
     await abrirSite(); await js(`document.querySelector('[data-licao="braco.corda6"]').click()`); await dormir(200)
     for (let i = 0; i < 90 && !await js(`!!document.querySelector('.licao .exercicio.braco')`); i++) await js(RESPONDER)
     await tocar('.licao [data-lugar="6-8"]')

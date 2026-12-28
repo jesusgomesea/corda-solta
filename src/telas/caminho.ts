@@ -4,7 +4,7 @@ import { abrirQuadro } from '../dialogo'
 import { el, lerGuardado, guardar } from '../dom'
 import { alguns, comInstrumento, embaralhar, sorteDe } from '../estudo/exercicios'
 import * as P from '../estudo/progresso'
-import { CURSOS, exerciciosDa, licaoDe, type IdCurso, type Unidade } from '../estudo/trilha'
+import { CURSOS, aulaDa, exerciciosDa, licaoDe, type IdCurso, type Unidade } from '../estudo/trilha'
 import { icone } from '../icones'
 import { abrirLicao, type Passo, type PedidoLicao } from './licao'
 
@@ -71,7 +71,7 @@ export function telaCaminho(ap: Aparelho) {
       if (u.modulo !== n) return []
       const feitas = u.licoes.filter((l) => P.feita(p, l.id)).length
       return [el('section', { className: 'unidade', 'data-unidade': u.id, style: `--cor:${u.cor}` },
-        el('header', {}, el('h3', {}, u.titulo), el('p', {}, u.resumo), el('div', { className: 'fila' }, el('small', {}, feitas === u.licoes.length ? 'Completa' : `${feitas} de ${plural(u.licoes.length, 'lição', 'lições')}`), feitas < u.licoes.length && el('button', { onclick: () => prova(u) }, 'Já sei isto'))),
+        el('header', {}, el('h3', {}, u.titulo), el('p', {}, u.resumo), el('div', { className: 'fila' }, el('small', {}, feitas === u.licoes.length ? 'Completa' : `${feitas} de ${plural(u.licoes.length, 'lição', 'lições')}`), el('div', { className: 'fila' }, el('button', { 'data-ler': u.id, onclick: () => ler(u) }, 'Ler a teoria'), feitas < u.licoes.length && el('button', { 'data-prova': u.id, onclick: () => prova(u) }, 'Já sei isto')))),
         el('ol', {}, ...u.licoes.map((l, j) => {
           const estado = P.estadoDa(p, curso.unidades, i, j, agora), fechada = estado === 'fechada'
           const diz = { feita: 'feita', revisar: 'na hora de revisar', agora: 'a próxima', aberta: 'disponível', fechada: 'fechada; faça a anterior para abrir' }[estado]
@@ -102,13 +102,15 @@ export function telaCaminho(ap: Aparelho) {
   }
   function comecar(id: string) {
     const l = licaoDe(id)!
-    abrir({ titulo: l.titulo, ideias: l.ideias, passos: passosDe(id), fim: ({ acerto }) => {
+    abrir({ titulo: l.titulo, ideias: [], aulas: [aulaDa(id)], passos: passosDe(id), fim: ({ acerto }) => {
       const pontos = P.pontosDa(acerto), primeira = !Object.keys(p.licoes).length
       salvar(P.terminar(p, id, acerto, new Date()))
       if (primeira) void navigator.storage?.persist?.() // pede ao navegador para não apagar o progresso
       return fim(acerto >= 1 ? 'Sem nenhum erro!' : 'Lição feita!', acerto >= 1 ? 'Você acertou tudo de primeira.' : `Você acertou ${Math.round(acerto * 100)}% de primeira. Esta lição volta na revisão.`, pontos)
     } })
   }
+  /** Só leitura, sem trava: a teoria inteira da unidade. */
+  function ler(u: Unidade) { abrir({ titulo: u.titulo, ideias: [], aulas: u.licoes.map((l) => aulaDa(l.id)), passos: [], fim: () => [] }) }
   function fazerRevisao(ids: string[]) {
     const r = novaSorte(), passos = embaralhar(r, ids.slice(0, 4).flatMap((id) => alguns(r, semTocar(passosDe(id)), 3)))
     abrir({ titulo: 'Revisão', ideias: [], passos, fim: ({ acerto, porLicao }) => {

@@ -6,6 +6,8 @@ export interface Ideia { titulo: string; texto: string; figura?: Figura; som?: S
 export interface Licao { id: string; titulo: string; ideias: Ideia[]; exercicios(r: Sorte): Exercicio[] }
 export interface Unidade { id: string; modulo: 1 | 2 | 3 | 4; titulo: string; resumo: string; cor: string; licoes: Licao[] }
 
+/** Nas respostas do começo, o nome vem antes da letra: "Lá (A)". */
+export const comNome = (nota: string) => `${M.porExtenso(nota)} (${nota})`
 export const n = (nome: string) => `${nome} (${M.porExtenso(nome)})`
 export const ouvirQual = (r: Sorte, pergunta: string, certo: { nome: string; som: Som }, outros: { nome: string }[], porque?: string): Exercicio => escolha(r, pergunta, certo.nome, outros.map((o) => o.nome), { som: certo.som, porque })
 export const intervalo = (s: number) => M.INTERVALOS[s]

@@ -1,8 +1,12 @@
 // Os três cursos. Site e gravador usam estes mesmos arquivos: mude aqui, no gravador, e rode `npm run site`.
+import type { Aula } from './aula'
 import { CANTO } from './canto'
 import { comInstrumento, type Exercicio, type Sorte } from './exercicios'
-import type { Licao, Unidade } from './pecas'
+import type { Ideia, Licao, Unidade } from './pecas'
 import { TECLADO } from './teclado'
+import { TEORIA_CANTO } from './teoria-canto'
+import { TEORIA_TECLADO } from './teoria-teclado'
+import { TEORIA_VIOLAO } from './teoria-violao'
 import { VIOLAO } from './violao'
 
 export type { Ideia, Licao, Unidade } from './pecas'
@@ -38,6 +42,11 @@ export const TRILHA: Unidade[] = CURSOS.flatMap((c) => c.unidades)
 export const LICOES: Licao[] = TRILHA.flatMap((u) => u.licoes)
 export const licaoDe = (id: string) => LICOES.find((l) => l.id === id)
 export const cursoDa = (licao: string) => CURSOS.find((c) => c.unidades.some((u) => u.licoes.some((l) => l.id === licao)))
+
+const TEORIA: Record<string, Aula> = { ...TEORIA_VIOLAO, ...TEORIA_TECLADO, ...TEORIA_CANTO }
+/** Aula inteira de uma lição: a explicação e, no fim, o resumo. */
+export interface AulaPronta extends Aula { titulo: string; resumo: Ideia[] }
+export const aulaDa = (licao: string): AulaPronta => { const l = licaoDe(licao)!; return { ...TEORIA[licao], titulo: l.titulo, resumo: l.ideias } }
 
 /** Exercícios de uma lição. A aula funciona inteira sem instrumento: quem tem um liga `tem` e ganha também a prática. */
 export function exerciciosDa(licao: string, r: Sorte, tem: boolean): Exercicio[] {

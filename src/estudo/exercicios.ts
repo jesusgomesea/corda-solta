@@ -116,6 +116,7 @@ export function respostaCerta(e: Exercicio): string {
     case 'montar': return e.certa.join('  ')
     case 'braco': { const c = e.certos[0]; return `${c.corda}ª corda, ${c.casa ? `casa ${c.casa}` : 'solta'}` }
     case 'desenhar': return e.forma.map((c) => (c < 0 ? '×' : c)).join(' ')
+    case 'pares': return e.pares.map(([a, b]) => `${a} = ${b}`).join('; ')
     case 'teclas': return (e.modo === 'uma' ? [e.certos[0]] : e.certos).map((m) => M.nomeDoMidi(m)).join('  ')
     default: return ''
   }

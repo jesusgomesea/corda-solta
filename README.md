@@ -25,7 +25,7 @@ Abra no celular o endereço que aparece. Assim, o microfone e o uso sem internet
 
 Antes de divulgar:
 
-- [ ] Alguém que ensina música leu as lições.
+- [x] Alguém que ensina música leu as lições. A teoria escrita depois ainda não.
 - [ ] A ordem e o conteúdo não dependem de material de outra pessoa sem autorização.
 - [ ] Testado em um Android e em um iPhone de verdade, com som e microfone.
 - [x] Escolhido o endereço: https://cordasoltabr.netlify.app
