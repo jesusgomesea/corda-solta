@@ -1,4 +1,4 @@
-// Usa o site em telas de celular, no Chrome sem janela: as 60 lições (uma parte por módulo) e o resto. Fotos em fotos/. Uso: npm run celular
+// Usa o site em telas de celular, no Chrome sem janela: as 141 lições (uma parte por módulo de cada curso) e o resto. Fotos em fotos/. Uso: npm run celular
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -8,7 +8,9 @@ import { servir } from './servir.mjs'
 const parte = process.argv[2]
 if (!parte) {
   await rm('fotos', { recursive: true, force: true }); await mkdir('fotos')
-  const saidas = await Promise.all(['1', '2', '3', '4', 'geral'].map((p) => new Promise((ok) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', ok))))
+  // Uma parte por módulo de cada curso, quatro por vez, para não sufocar o computador.
+  const fila = ['geral', ...['violao', 'teclado', 'canto'].flatMap((c) => [1, 2, 3, 4].map((m) => `${c}-${m}`))], saidas = []
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let p; (p = fila.shift());) saidas.push(await new Promise((ok) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', ok))) }))
   process.exit(saidas.some(Boolean) ? 1 : 0)
 }
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -51,6 +53,18 @@ const RESPONDER = `(() => {
   else if (tipo === 'montar') { for (const t of sei?.split('  ') ?? todos('.pecas:not(.postas) .peca').map((x) => x.textContent)) { if (!q('.licao-seguir').disabled) break; todos('.pecas:not(.postas) .peca').find((b) => !b.disabled && b.textContent === t).click() } }
   else if (tipo === 'pares') { for (const a of todos('[data-par^="0-"]')) { a.click(); q('[data-par="1-' + a.dataset.par.slice(2) + '"]').click() } return tipo }
   else if (tipo === 'braco') { const m = /(\\d)ª corda, (?:casa (\\d+)|solta)/.exec(sei ?? ''); clique((m && q('[data-lugar="' + m[1] + '-' + (m[2] ?? 0) + '"]')) || q('.alvo')) }
+  else if (tipo === 'teclas') {
+    // Os nomes vêm da resposta mostrada no erro; as teclas, das que ficaram marcadas.
+    const nome = (t) => t.getAttribute('aria-label').split(' ')[0], vivas = () => todos('.tecla.viva'), s = sei && JSON.parse(sei)
+    let antes = null
+    const usadas = new Set() // dó e dó, uma oitava acima: o mesmo nome em duas teclas
+    for (const x of s?.nomes ?? [nome(vivas()[0]), nome(vivas()[1])]) { const c = (s ? s.midis : vivas().map((t) => +t.dataset.midi)).filter((m) => nome(vivas().find((t) => +t.dataset.midi === m)) === x).filter((m) => !s || s.nomes.length !== s.midis.length || !usadas.has(m)).sort((a, b) => (antes === null ? a - b : Math.abs(a - antes) - Math.abs(b - antes))); antes = c[0]; usadas.add(antes); clique(vivas().find((t) => +t.dataset.midi === antes)) }
+    for (let i = 0; q('.licao-seguir').disabled && i < 12; i++) clique(vivas()[i])
+    q('.licao-seguir').click()
+    const r = q('.licao-recado strong').textContent
+    if (r.startsWith('Resposta: ')) window.__sabe[chave] = JSON.stringify({ nomes: r.slice(10).split('  '), midis: todos('.tecla.marcada').map((t) => +t.dataset.midi) })
+    return tipo
+  }
   else if (tipo === 'desenhar') { if (sei) sei.split(' ').forEach((c, i) => { if (c !== '0') clique(q('[data-casa="' + (6 - i) + '-' + (c === '×' ? 0 : c) + '"]')) }) }
   else { q('.licao-seguir').click(); return tipo }
   q('.licao-seguir').click()
@@ -65,8 +79,12 @@ const CABE = `(() => {
   if (r.bottom > innerHeight + 1 || c.clientHeight < innerHeight * .35) ruim.push('rodapé toma a tela')
   for (const b of document.querySelectorAll('.licao button:not([hidden])')) { const x = b.getBoundingClientRect(); if (x.width && (x.width < 44 || x.height < 44)) ruim.push('botão pequeno: ' + b.textContent); if (b.scrollWidth > b.clientWidth + 1) ruim.push('texto cortado: ' + b.textContent) }
   for (const b of [...document.querySelectorAll('.licao .alvo')].slice(0, 3)) { const x = b.getBoundingClientRect(); if (x.width < 40 || x.height < 40) ruim.push('alvo pequeno: ' + Math.round(x.width) + '×' + Math.round(x.height)) }
+  for (const t of document.querySelectorAll('.licao .tecla.viva')) { const x = t.querySelector('rect').getBoundingClientRect(); if (x.width < (t.classList.contains('preta') ? 26 : 40)) { ruim.push('tecla estreita: ' + Math.round(x.width)); break } }
   return ruim
 })()`
+const abrirCanto = async () => { await abrirDeNovo(); await js(`document.querySelector('[data-licao="ouvido.tom"]').click()`); await dormir(200); for (let i = 0; i < 90 && !await js(`!!document.querySelector('.licao .exercicio.cantar')`); i++) await js(RESPONDER) }
+/** Redesenha a trilha sem recarregar a página, para o microfone de mentira continuar. */
+const abrirDeNovo = async () => { await js(`document.querySelector('.abas button:nth-child(2)').click(); document.querySelector('.abas button:nth-child(1)').click()`); await dormir(150) }
 const fazer = async (olhar = async () => {}) => { for (let i = 0; i < 160; i++) { await olhar(); if (await js(RESPONDER) === 'fim') return } throw new Error('A lição não acabou.') }
 
 try {
@@ -74,7 +92,7 @@ try {
   await abrirSite()
   if (parte !== 'geral') {
     // Todas as lições do módulo abertas, e cada uma do começo ao fim, na tela mais comum e na menor.
-    const ids = await js(`(() => { document.querySelector('[data-modulo="${parte}"]').click(); return [...document.querySelectorAll('.no')].map((b) => b.dataset.licao) })()`)
+    const ids = await js(`(() => { document.querySelector('[data-curso="${parte.split('-')[0]}"]').click(); document.querySelector('[data-modulo="${parte.split('-')[1]}"]').click(); return [...document.querySelectorAll('.no')].map((b) => b.dataset.licao) })()`)
     await js(`localStorage.setItem('cordasolta.estudo', JSON.stringify({ meta: 30, dias: {}, abertas: [], licoes: Object.fromEntries(${JSON.stringify(ids)}.map((k) => [k, { vezes: 1, melhor: 1, nivel: 0, ultima: '2026-01-01' }])) }))`)
     await abrirSite()
     const vistos = new Set()
@@ -91,9 +109,9 @@ try {
     const p = await progresso()
     conferir('todas ficaram guardadas', ids.every((k) => p.licoes[k].vezes === 2), ids.filter((k) => p.licoes[k].vezes !== 2))
     conferir('sem erros no console', !erros.length, erros)
-    console.log(falhas ? `módulo ${parte}: ${falhas} falha(s)` : `módulo ${parte}: ${ids.length} lições certas.`)
+    console.log(falhas ? `${parte}: ${falhas} falha(s)` : `${parte}: ${ids.length} lições certas.`)
   } else {
-    conferir('60 lições em quatro módulos, com o começo de cada um aberto', await js(`(() => { let n = 0; for (const m of [1, 2, 3, 4]) { document.querySelector('[data-modulo="' + m + '"]').click(); n += document.querySelectorAll('.no').length; if (document.querySelectorAll('.no:not(:disabled)').length !== 1) return m } document.querySelector('[data-modulo="1"]').click(); return n })()`) === 60)
+    conferir('141 lições em três cursos, com o começo de cada módulo aberto', await js(`(() => { let n = 0; for (const c of ['canto', 'teclado', 'violao']) { document.querySelector('[data-curso="' + c + '"]').click(); for (const m of [2, 3, 4, 1]) { document.querySelector('[data-modulo="' + m + '"]').click(); n += document.querySelectorAll('.no').length; if (document.querySelectorAll('.no:not(:disabled)').length !== 1) return c + m } } return n })()`) === 141)
     await foto('inicio')
     await tocar('[data-continuar]')
     conferir('o toque abre a primeira lição', await js(`document.querySelector('.licao header small').textContent`) === 'O que é um som')
@@ -134,6 +152,29 @@ try {
     conferir('ouve o Mi grave e aceita', await js(`document.querySelector('.licao-rodape').dataset.estado`) === 'certo' && await js('__pedido.audio.noiseSuppression') === false)
     await js('history.back()'); await dormir(300); if (await js(`!!document.querySelector('dialog')`)) await tocar('dialog .principal'); await dormir(200)
     conferir('sair solta o microfone', await js(`__trilhas.every((t) => t.readyState === 'ended')`))
+
+    // Teclado e canto
+    await tocar('[data-curso="teclado"]'); await foto('curso-teclado')
+    await js(`document.querySelector('[data-licao="teclas.grupos"]').click()`); await dormir(200); await foto('teclado-ideia')
+    for (let i = 0; i < 90 && !await js(`!!document.querySelector('.licao .exercicio.teclas')`); i++) await js(RESPONDER)
+    await tocar('.licao [data-midi="65"]')
+    conferir('tocar na tecla marca e deixa conferir', await js(`!!document.querySelector('.licao .tecla.marcada[data-midi="65"]') && !document.querySelector('.licao-seguir').disabled`)); await foto('teclado')
+    await js('history.back()'); await dormir(300); await tocar('dialog .principal'); await dormir(300)
+    await js(`(() => { const ctx = new AudioContext(), s = ctx.createMediaStreamDestination(), g = ctx.createGain(); g.gain.value = 0; g.connect(s); const os = [1, 2, 3, 4, 5].map((h) => { const o = ctx.createOscillator(), v = ctx.createGain(); v.gain.value = .5 / h; o.connect(v).connect(g); o.start(); return o }); window.__voz = (m) => { g.gain.value = m === null ? 0 : .3; if (m !== null) os.forEach((o, i) => { o.frequency.value = 440 * 2 ** ((m - 69) / 12) * (i + 1) }) }; navigator.mediaDevices.getUserMedia = async () => s.stream.clone() })()`)
+    await tocar('[data-curso="canto"]'); await js(`(() => { const p = JSON.parse(localStorage.getItem('cordasolta.estudo')); for (const k of ['ouvido.solfejo', 'ouvido.passos']) p.licoes[k] = { vezes: 1, melhor: 1, nivel: 5, ultima: '2026-12-28' }; localStorage.setItem('cordasolta.estudo', JSON.stringify(p)) })()`)
+    await abrirCanto()
+    await foto('canto'); await tocar('.licao .exercicio .principal'); await dormir(300)
+    const semVoz = await js(`document.querySelector('.licao-estado').textContent`)
+    await js('__voz(62)'); await dormir(700)
+    conferir('enquanto a referência toca, não escuta', semVoz === 'Ouça…' && await js(`document.querySelector('.licao-estado').textContent`) === 'Ouça…', semVoz)
+    for (let i = 0; i < 40 && await js(`document.querySelector('.licao-estado').textContent`) === 'Ouça…'; i++) await dormir(150)
+    await js('__voz(51)'); await dormir(500); const baixo = await js(`document.querySelector('.licao-estado').textContent`)
+    await js('__voz(54)'); await dormir(500); const alto = await js(`document.querySelector('.licao-estado').textContent`); await foto('canto-ouvindo')
+    conferir('diz para subir ou descer', baixo === 'Suba um pouco.' && alto === 'Desça um pouco.' && !await js(`document.querySelector('.licao-rodape').dataset.estado`), [baixo, alto])
+    for (const m of [52, 53, 52]) { await js(`__voz(${m})`); await dormir(1000) } // mi, fá, mi, uma oitava abaixo
+    conferir('cantar mi, fá, mi em outra oitava é aceito', await js(`document.querySelector('.licao-rodape').dataset.estado`) === 'certo', await js(`document.querySelector('.licao').textContent`)); await foto('canto-certo')
+    await js('history.back()'); await dormir(300); if (await js(`!!document.querySelector('dialog')`)) await tocar('dialog .principal'); await dormir(300)
+    await tocar('[data-curso="violao"]')
 
     // Outras abas, temas e larguras
     await tocar('.abas button:nth-child(2)'); await foto('acordes')

@@ -1,8 +1,8 @@
 # Corda Solta, o site
 
-Site público do Jesus para qualquer pessoa aprender violão e guitarra no celular. Pedido em 28/12/2026: aberto, grátis, sem cadastro, completo e em quatro módulos. Fale com ele em português do Brasil; código, comentários e interface também em português, com nomes no código sem acento.
+Site público do Jesus para qualquer pessoa aprender violão, guitarra, teclado e canto no celular, em https://cordasoltabr.netlify.app. Pedido em 28/12/2026: aberto, grátis, sem cadastro, completo e em quatro módulos. Fale com ele em português do Brasil; código, comentários e interface também em português, com nomes no código sem acento.
 
-Projeto separado do aplicativo (`../gravador`). A parte musical (`src/estudo/`) começou como cópia da trilha de lá; correção de teoria em um lado deve ir para o outro.
+Projeto separado do aplicativo (`../gravador`), mas as lições são as mesmas e **nascem lá**: `src/estudo/`, `src/telas/licao.ts`, `src/dialogo.ts` e `testes/estudo.test.ts` são copiados por `npm run site`, no gravador. Não mude esses arquivos aqui: a próxima cópia apagaria.
 
 ## Comandos
 
@@ -11,12 +11,12 @@ npm start          # monta e abre em http://localhost:4173
 npm run rede       # o mesmo, aberto ao celular no mesmo Wi-Fi
 npm test           # teoria, exercícios, ritmo, escuta e progresso
 npm run tipos
-npm run celular    # faz as 60 lições em 320 e 360 pontos, Voltar, microfone e sem internet; fotos em fotos/
+npm run celular    # faz as 141 lições em 320 e 360 pontos, Voltar, microfone e sem internet; fotos em fotos/
 ```
 
-## Estado (28/12/2026, versão 0.1.0)
+## Estado (28/12/2026, versão 0.2.0)
 
-Completo e testado no Chrome com tela de celular simulada. O código fica em https://github.com/jesusgomesea/corda-solta (público). O Jesus escolheu publicar pelo Netlify, configurado em `netlify.toml`: cada envio à `main` atualiza o site, então só envie quando ele pedir. Falta confirmar som e microfone em celular de verdade, e ninguém da área revisou o conteúdo.
+Completo e testado no Chrome com tela de celular simulada. O código fica em https://github.com/jesusgomesea/corda-solta (público). O Jesus escolheu publicar pelo Netlify, configurado em `netlify.toml`: cada envio à `main` atualiza o site, então só envie quando ele pedir. O Jesus testou o curso de violão no celular dele em 28/12/2026, com som e microfone, e funcionou. Teclado e Canto (0.2.0) só foram testados com som simulado, e ninguém da área revisou o conteúdo.
 
 ## Regras
 

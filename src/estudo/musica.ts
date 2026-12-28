@@ -110,6 +110,16 @@ export function acordeDoGrau(tom: string, grau: string): string {
 }
 export const progressao = (tom: string, graus: string[]) => graus.map((g) => acordeDoGrau(tom, g))
 
+// ---------- teclado
+/** 60 é o Dó central. */
+export const nomeDoMidi = (midi: number, bemol = false) => (bemol ? BEMOIS : SUSTENIDOS)[mod12(midi)]
+export const ehPreta = (midi: number) => [1, 3, 6, 8, 10].includes(mod12(midi))
+/** Acorde fechado em cada inversão: 0 é a tônica embaixo. */
+export function inversao(cifra: string, qual: number, base = 60): number[] {
+  const l = alturas(cifra, base)
+  return [...l.slice(qual), ...l.slice(0, qual).map((x) => x + 12)]
+}
+
 // ---------- braço
 /** Corda solta, da 1ª (fina) à 6ª (grossa). */
 export const SOLTAS = [64, 59, 55, 50, 45, 40]

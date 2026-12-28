@@ -4,7 +4,7 @@ import { abrirQuadro } from '../dialogo'
 import { el, lerGuardado, guardar } from '../dom'
 import { alguns, comInstrumento, embaralhar, sorteDe } from '../estudo/exercicios'
 import * as P from '../estudo/progresso'
-import { LICOES, MODULOS, TRILHA, licaoDe, type Unidade } from '../estudo/trilha'
+import { CURSOS, licaoDe, type IdCurso, type Unidade } from '../estudo/trilha'
 import { icone } from '../icones'
 import { abrirLicao, type Passo, type PedidoLicao } from './licao'
 
@@ -18,27 +18,32 @@ export const lerProgresso = (): P.Progresso => ({ ...P.NOVO, ...lerGuardado<Part
 export function telaCaminho(ap: Aparelho) {
   const elemento = el('div', { className: 'tela trilha' })
   let p = lerProgresso()
-  const moduloDa = (id: string | undefined) => TRILHA.find((u) => u.licoes.some((l) => l.id === id))?.modulo ?? 1
-  let modulo = lerGuardado<number>('modulo', moduloDa(P.proxima(p, TRILHA)?.id))
+  let curso = CURSOS.find((c) => c.id === lerGuardado<IdCurso>('curso', 'violao')) ?? CURSOS[0]
+  /** Módulo aberto em cada curso. */
+  let modulos = lerGuardado<Partial<Record<IdCurso, number>>>('modulos', {})
+  const moduloDa = (id?: string) => curso.unidades.find((u) => u.licoes.some((l) => l.id === id))?.modulo ?? 1
   let avisado = false
   const novaSorte = () => sorteDe(Math.floor(Math.random() * 2 ** 31))
   const salvar = (novo: P.Progresso) => {
     p = novo
     if (!guardar('estudo', p) && !avisado) { avisado = true; ap.avisar('O navegador não está deixando guardar. Seu progresso some ao fechar; tente fora da janela anônima.') }
   }
-  const escolherModulo = (n: number) => { modulo = n; guardar('modulo', n) }
+  const escolherModulo = (n: number) => { modulos = { ...modulos, [curso.id]: n }; guardar('modulos', modulos) }
 
   function atualizar() {
     p = lerProgresso()
-    const agora = new Date(), r = P.resumo(p, agora), revisar = P.paraRevisar(p, agora).filter(licaoDe), prox = P.proxima(p, TRILHA)
-    const comecou = Object.keys(p.licoes).length > 0, m = MODULOS.find((x) => x.n === modulo) ?? MODULOS[0]
+    const agora = new Date(), r = P.resumo(p, agora), us = curso.unidades, doCurso = us.flatMap((u) => u.licoes)
+    const revisar = P.paraRevisar(p, agora).filter((id) => doCurso.some((l) => l.id === id)), prox = P.proxima(p, us)
+    const novato = !Object.keys(p.licoes).length && !p.abertas.length, comecou = doCurso.some((l) => P.feita(p, l.id))
+    const m = curso.modulos.find((x) => x.n === (modulos[curso.id] ?? moduloDa(prox?.id))) ?? curso.modulos[0]
     elemento.replaceChildren(
-      comecou || p.abertas.length ? painel(r, agora) : el('header', { className: 'abertura' }, el('h1', {}, 'Aprenda violão e guitarra, uma lição curta por vez'), el('p', {}, 'De graça, sem cadastro. Cada lição leva perto de cinco minutos.')),
+      novato ? el('header', { className: 'abertura' }, el('h1', {}, 'Aprenda música, uma lição curta por vez'), el('p', {}, 'Violão, guitarra, teclado e canto. De graça, sem cadastro.')) : painel(r, agora),
+      el('div', { className: 'segmentos cursos', role: 'group', 'aria-label': 'Curso' }, ...CURSOS.map((c) => el('button', { 'aria-pressed': String(c === curso), 'data-curso': c.id, onclick: () => { curso = c; guardar('curso', c.id); atualizar() } }, c.nome))),
       el('div', { className: 'acoes' },
         prox && el('button', { className: 'principal', 'data-continuar': true, onclick: () => { escolherModulo(moduloDa(prox.id)); comecar(prox.id) } }, comecou ? `Continuar: ${licaoDe(prox.id)!.titulo}` : 'Começar do zero'),
         revisar.length > 0 && el('button', { 'data-revisar': true, onclick: () => fazerRevisao(revisar) }, `Revisar ${plural(Math.min(4, revisar.length), 'lição', 'lições')}`)),
-      el('nav', { className: 'modulos', 'aria-label': 'Módulos' }, ...MODULOS.map((x) => {
-        const l = TRILHA.filter((u) => u.modulo === x.n).flatMap((u) => u.licoes), n = l.filter((y) => P.feita(p, y.id)).length
+      el('nav', { className: 'modulos', 'aria-label': 'Módulos' }, ...curso.modulos.map((x) => {
+        const l = us.filter((u) => u.modulo === x.n).flatMap((u) => u.licoes), n = l.filter((y) => P.feita(p, y.id)).length
         return el('button', { 'aria-current': String(x.n === m.n), 'data-modulo': x.n, onclick: () => { escolherModulo(x.n); atualizar() } }, el('small', {}, 'Módulo'), el('strong', {}, String(x.n)), el('span', { className: 'fio', role: 'img', 'aria-label': `${n} de ${l.length} lições feitas` }, el('i', { style: `width:${(n / l.length) * 100}%` })))
       })),
       el('header', { className: 'modulo' }, el('h2', {}, m.titulo), el('p', {}, m.resumo), !comecou && m.n > 1 && el('p', { className: 'nota' }, 'Este módulo está aberto, mas supõe o que vem nos anteriores.')),
@@ -54,13 +59,13 @@ export function telaCaminho(ap: Aparelho) {
 
   function unidades(n: number, agora: Date): Node[] {
     let k = 0
-    return TRILHA.flatMap((u, i) => {
+    return curso.unidades.flatMap((u, i) => {
       if (u.modulo !== n) return []
       const feitas = u.licoes.filter((l) => P.feita(p, l.id)).length
       return [el('section', { className: 'unidade', 'data-unidade': u.id, style: `--cor:${u.cor}` },
         el('header', {}, el('h3', {}, u.titulo), el('p', {}, u.resumo), el('div', { className: 'fila' }, el('small', {}, feitas === u.licoes.length ? 'Completa' : `${feitas} de ${plural(u.licoes.length, 'lição', 'lições')}`), feitas < u.licoes.length && el('button', { onclick: () => prova(u) }, 'Já sei isto'))),
         el('ol', {}, ...u.licoes.map((l, j) => {
-          const estado = P.estadoDa(p, TRILHA, i, j, agora), fechada = estado === 'fechada'
+          const estado = P.estadoDa(p, curso.unidades, i, j, agora), fechada = estado === 'fechada'
           const diz = { feita: 'feita', revisar: 'na hora de revisar', agora: 'a próxima', aberta: 'disponível', fechada: 'fechada; faça a anterior para abrir' }[estado]
           return el('li', { style: `--lado:${CURVA[k++ % CURVA.length]}` }, el('button', { className: `no ${estado}`, 'data-licao': l.id, disabled: fechada, 'aria-label': `${l.titulo}: ${diz}`, onclick: () => comecar(l.id) },
             icone(estado === 'feita' ? 'certo' : estado === 'revisar' ? 'repetir' : fechada ? 'cadeado' : 'estrela')), el('span', { 'aria-hidden': 'true' }, l.titulo))
@@ -74,10 +79,10 @@ export function telaCaminho(ap: Aparelho) {
   }
 
   // ---------- lições
-  function abrir(pedido: Omit<PedidoLicao, 'sair' | 'sorte'>) {
+  function abrir(pedido: Omit<PedidoLicao, 'sair' | 'sorte' | 'timbre' | 'agoraNao'>) {
     const sons = ap.sons()
     ap.cobrir((fechou) => {
-      const l = abrirLicao(ap.mic, sons, { ...pedido, sorte: novaSorte(), sair: () => { fechou(); atualizar(); elemento.querySelector<HTMLElement>('.no.agora')?.scrollIntoView({ block: 'center' }) } })
+      const l = abrirLicao(ap.mic, sons, { ...pedido, timbre: curso.timbre, agoraNao: curso.agoraNao, sorte: novaSorte(), sair: () => { fechou(); atualizar(); elemento.querySelector<HTMLElement>('.no.agora')?.scrollIntoView({ block: 'center' }) } })
       return l
     })
   }
@@ -116,5 +121,5 @@ export function telaCaminho(ap: Aparelho) {
       return fim('Passou!', `${Math.round(acerto * 100)}% de acerto. A unidade ${u.titulo} está feita.`, 20)
     } })
   }
-  return { elemento, atualizar, total: LICOES.length }
+  return { elemento, atualizar }
 }

@@ -22,7 +22,20 @@ export function corda(midi: number, taxa: number, segundos = 2.4): Float32Array<
   return x
 }
 
+/** Piano elétrico: uma senoide balança a outra, cada vez menos. */
+export function tecla(midi: number, taxa: number, segundos = 2.4): Float32Array<ArrayBuffer> {
+  const x = new Float32Array(Math.round(taxa * segundos)), f = 440 * 2 ** ((midi - 69) / 12), solta = Math.round(taxa * 0.08)
+  let pico = 0
+  for (let i = 0; i < x.length; i++) {
+    const t = i / taxa, w = 2 * Math.PI * f * t
+    x[i] = (Math.sin(w + 1.1 * Math.exp(-t / 0.55) * Math.sin(w)) + 0.14 * Math.sin(w * 7.02) * Math.exp(-t / 0.08)) * Math.exp(-t / 1.1) * Math.min(1, t / 0.003, (x.length - i) / solta)
+    pico = Math.max(pico, Math.abs(x[i]))
+  }
+  return x.map((v) => v / (pico || 1))
+}
+
 export class Sons {
+  timbre: 'corda' | 'tecla' = 'corda'
   private prontas = new Map<string, AudioBuffer>()
   private fontes = new Set<AudioScheduledSourceNode>()
   private saida: GainNode
@@ -31,9 +44,9 @@ export class Sons {
   constructor(readonly ctx: AudioContext) { this.saida = ctx.createGain(); this.saida.gain.value = 0.5; this.saida.connect(ctx.destination) }
 
   private tocarNota(midi: number, quando: number, volume: number, dura: number) {
-    const chave = midi.toFixed(2)
+    const chave = `${this.timbre}${midi.toFixed(2)}`
     let b = this.prontas.get(chave)
-    if (!b) { const x = corda(midi, this.ctx.sampleRate); b = this.ctx.createBuffer(1, x.length, this.ctx.sampleRate); b.copyToChannel(x, 0); this.prontas.set(chave, b) }
+    if (!b) { const x = (this.timbre === 'tecla' ? tecla : corda)(midi, this.ctx.sampleRate); b = this.ctx.createBuffer(1, x.length, this.ctx.sampleRate); b.copyToChannel(x, 0); this.prontas.set(chave, b) }
     const f = this.ctx.createBufferSource(), g = this.ctx.createGain()
     f.buffer = b
     g.gain.setValueAtTime(volume, quando)
@@ -58,6 +71,12 @@ export class Sons {
       g.forEach((m, k) => this.tocarNota(m, quando + (g.length > 1 ? k * 0.016 : 0), 0.9 / Math.sqrt(g.length), ultimo ? 2.2 : passo + (g.length > 1 ? 0.05 : 0.12)))
       return quando
     })
+  }
+  /** Uma nota agora, por cima do que já soa: para o teclado da tela. */
+  async nota(midi: number, dura = 0.9) {
+    const pedido = this.pedido
+    if (this.ctx.state !== 'running') await this.ctx.resume()
+    if (pedido === this.pedido) this.tocarNota(midi, this.ctx.currentTime + 0.01, 0.6, dura)
   }
   /** Clique do metrônomo. */
   clique(quando: number, forte: boolean) {

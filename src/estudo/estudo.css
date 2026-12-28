@@ -1,0 +1,22 @@
+/* Exercícios da trilha, iguais no site e no gravador. As cores vêm das variáveis de cada um. */
+.braco-inteiro { width: 100%; min-width: 0; display: grid; gap: 4px; }
+.rolavel { overflow-x: auto; overscroll-behavior-x: contain; }
+.corda.longe { opacity: .3; }
+svg.teclas { display: block; width: max(100%, min(var(--largura), 1000px)); max-width: calc(var(--largura) * 1.25); }
+.tecla rect { stroke: #55534d; stroke-width: 1.5; } .tecla.branca rect { fill: #fbfaf7; } .tecla.preta rect { fill: #161617; }
+.tecla text { font-size: 14px; font-weight: 700; text-anchor: middle; color: #fff; fill: currentColor; } .tecla .numero { color: #57554f; font-size: 12px; }
+/* Marcada com a mesma cor nas brancas e nas pretas: aqui a cor quer dizer "esta tecla", nos dois temas. */
+.tecla .pino { fill: #1b5fc4; } .tecla.marcada.fraca .pino { fill: #5d5b56; }
+.tecla.viva { cursor: pointer; touch-action: manipulation; } .tecla.viva:focus-visible { outline: none; } .tecla.viva:focus-visible rect { stroke: #1b5fc4; stroke-width: 4; }
+.tecla.viva:active rect { fill: #9dbcf0; }
+.pauta .ponto { fill: var(--texto); }
+.tocadas { font-size: 24px; font-weight: 700; letter-spacing: .04em; min-height: 1.4em; }
+.cantar-notas { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.cantar-notas span { display: grid; gap: 6px; min-width: 58px; flex: 0 1 90px; padding: 10px 12px; border-radius: 8px; background: var(--painel); font-size: 22px; font-weight: 700; text-align: center; border: 2px solid transparent; }
+.cantar-notas .agora { border-color: var(--texto); } .cantar-notas .cantada { background: var(--texto); color: var(--fundo); }
+.cantar-notas i { display: block; height: 5px; width: 0; border-radius: 9px; background: var(--ok); }
+.afinacao { position: relative; width: 100%; max-width: 520px; height: 46px; border-radius: 99px; background: linear-gradient(90deg, transparent 42%, color-mix(in srgb, var(--ok) 38%, transparent) 42% 58%, transparent 58%), var(--painel-2); }
+.afinacao i { position: absolute; top: 5px; left: 50%; width: 10px; height: 36px; margin-left: -5px; border-radius: 9px; background: var(--texto); transition: left .08s linear; }
+.afinacao.calada i { opacity: .3; } .afinacao.dentro { outline: 3px solid var(--ok); }
+.respiro { width: 100%; max-width: 520px; display: grid; gap: 12px; } .respiro strong { font-family: var(--titulo); font-stretch: 75%; font-size: 44px; font-weight: 800; line-height: 1.05; }
+.respiro span { height: 16px; border-radius: 99px; background: var(--painel-2); overflow: hidden; } .respiro i { display: block; height: 100%; width: 0; background: var(--texto); }

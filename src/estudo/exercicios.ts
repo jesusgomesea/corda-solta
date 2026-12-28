@@ -18,12 +18,14 @@ export const alguns = <T>(r: Sorte, l: readonly T[], n: number) => embaralhar(r,
 /** Grupos de alturas (MIDI), um depois do outro; as de um grupo soam juntas. */
 export interface Som { grupos: number[][]; /** Segundos entre um grupo e outro. */ passo?: number }
 export interface Marca extends M.Lugar { texto?: string; forte?: boolean }
+export interface MarcaTecla { midi: number; texto?: string; forte?: boolean }
 /** Figura que acompanha a pergunta ou a explicação. */
 export type Figura =
   | { tipo: 'braco'; marcas: Marca[]; de?: number; ate?: number }
   | { tipo: 'acorde'; nome?: string; forma: M.Forma }
-  | { tipo: 'pauta'; /** Passos a partir do Mi da 1ª linha. */ passo: number }
-  | { tipo: 'batida'; /** D baixo, U cima, · passa sem tocar, X abafado, P só o baixo. */ toques: string; contagem: string[] }
+  | { tipo: 'pauta'; /** Passos a partir da 1ª linha: Mi na clave de Sol, Sol na de Fá. De -2 a 10. */ passo: number; clave?: 'sol' | 'fa' }
+  | { tipo: 'teclas'; marcas: MarcaTecla[]; de?: number; ate?: number }
+  | { tipo: 'batida'; /** D baixo, U cima, · passa sem tocar, X abafado, P só o baixo, T um toque ou uma sílaba. */ toques: string; contagem: string[] }
   | { tipo: 'cifras'; itens: { cifra: string; grau?: string }[] }
 
 interface Comum { pergunta: string; figura?: Figura; som?: Som; /** Aparece depois da resposta. */ porque?: string }
@@ -39,10 +41,17 @@ export interface Tocar extends Comum { tipo: 'tocar'; nota?: number; acorde?: st
 /** Bater no tempo. `toques` em tempos, a partir do começo do compasso. */
 export interface Ritmo extends Comum { tipo: 'ritmo'; toques: number[]; tempos: number; bpm: number; voltas: number; contagem: string[] }
 /** Com o instrumento na mão, sem o aplicativo conferir. */
-export interface Missao extends Comum { tipo: 'missao'; segundos: number; bpm?: number; /** Pergunta quantas vezes, ao acabar. */ conta?: string; meta?: number }
-export type Exercicio = Escolha | Montar | Pares | NoBraco | Desenhar | Tocar | Ritmo | Missao
+export interface Missao extends Comum { tipo: 'missao'; segundos: number; bpm?: number; /** Pergunta quantas vezes, ao acabar. */ conta?: string; meta?: number
+  /** Etapas que se repetem até o tempo acabar, como inspirar e soltar o ar. */
+  fases?: { nome: string; segundos: number }[] }
+/** Tocar nas teclas da tela. `uma`: vale qualquer das certas; `todas`: o acorde inteiro; `ordem`: uma melodia.
+    Com `oitava`, a nota vale em qualquer altura. */
+export interface NasTeclas extends Comum { tipo: 'teclas'; modo: 'uma' | 'todas' | 'ordem'; certos: number[]; oitava?: boolean; de: number; ate: number }
+/** Cantar cada nota, em ordem, com o aplicativo ouvindo. Vale em qualquer oitava: cada voz tem a sua. */
+export interface Cantar extends Comum { tipo: 'cantar'; notas: number[]; /** Segundos na nota. */ segura: number; silabas?: string[] }
+export type Exercicio = Escolha | Montar | Pares | NoBraco | Desenhar | Tocar | Ritmo | Missao | NasTeclas | Cantar
 /** Precisa do instrumento na mão. */
-export const comInstrumento = (e: Exercicio) => e.tipo === 'tocar' || e.tipo === 'missao'
+export const comInstrumento = (e: Exercicio) => e.tipo === 'tocar' || e.tipo === 'missao' || e.tipo === 'cantar'
 
 type Mais = Partial<Comum>
 /** Até quatro opções, sem repetir e em ordem sorteada. */
@@ -79,6 +88,18 @@ export const somDosAcordes = (cifras: string[], passo = 0.9): Som => ({ grupos: 
 
 // ---------- correção
 export type Resposta = number | string[] | M.Lugar | M.Forma
+const classes = (l: number[]) => [...new Set(l.map(M.mod12))].sort((a, b) => a - b).join()
+/** `tocadas` na ordem em que foram apertadas. */
+export function corrigirTeclas(e: NasTeclas, tocadas: number[]): boolean {
+  if (e.modo === 'uma') return tocadas.length === 1 && e.certos.some((c) => (e.oitava ? M.mod12(c) === M.mod12(tocadas[0]) : c === tocadas[0]))
+  if (e.modo === 'ordem') return tocadas.length === e.certos.length && tocadas.every((t, i) => (e.oitava ? M.mod12(t) === M.mod12(e.certos[i]) : t === e.certos[i]))
+  return e.oitava ? classes(tocadas) === classes(e.certos) : [...tocadas].sort().join() === [...e.certos].sort().join()
+}
+/** Quanto a voz está longe da nota, em semitons, de -6 a 6: a oitava não conta. */
+export function distanciaDaNota(frequencia: number, alvo: number): number {
+  const d = 69 + 12 * Math.log2(frequencia / 440) - alvo
+  return d - 12 * Math.round(d / 12)
+}
 const mesmoLugar = (a: M.Lugar, b: M.Lugar) => a.corda === b.corda && a.casa === b.casa
 export function corrigir(e: Escolha | Montar | NoBraco | Desenhar, resposta: Resposta): boolean {
   switch (e.tipo) {
@@ -95,6 +116,7 @@ export function respostaCerta(e: Exercicio): string {
     case 'montar': return e.certa.join('  ')
     case 'braco': { const c = e.certos[0]; return `${c.corda}ª corda, ${c.casa ? `casa ${c.casa}` : 'solta'}` }
     case 'desenhar': return e.forma.map((c) => (c < 0 ? '×' : c)).join(' ')
+    case 'teclas': return (e.modo === 'uma' ? [e.certos[0]] : e.certos).map((m) => M.nomeDoMidi(m)).join('  ')
     default: return ''
   }
 }

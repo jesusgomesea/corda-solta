@@ -1,5 +1,9 @@
 // Ouve o instrumento pelo microfone. O som é analisado aqui mesmo: não é gravado nem enviado.
-export class Microfone {
+import type { Ouvido } from './estudo/ouvido'
+
+export class Microfone implements Ouvido {
+  readonly convite = 'Posso ouvir você pelo microfone. O som não é gravado nem sai do seu aparelho.'
+  readonly botao = 'Usar o microfone'
   private fluxo: MediaStream | null = null
   private pedido = 0
   analisador: AnalyserNode | null = null

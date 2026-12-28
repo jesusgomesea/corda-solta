@@ -1,3 +1,4 @@
+@import './estudo/estudo.css';
 /* Feito para o celular primeiro; a tela larga só ganha espaço.
    Estilo editorial: a letra e o espaço comandam, a cor é marca pequena, e o escolhido inverte claro e escuro. */
 @font-face { font-family: 'Ubuntu Sans'; font-weight: 100 800; font-stretch: 75% 100%; font-display: swap; src: url(./ubuntu-sans.woff2) format('woff2'); }
@@ -44,6 +45,7 @@ main { max-width: 860px; margin: 0 auto; padding: 24px var(--margem) calc(110px 
 .tela { display: grid; gap: 26px; } .tela > * { min-width: 0; }
 
 /* ---------- caminho */
+.cursos { display: grid; grid-template-columns: 1.35fr 1fr 1fr; } .cursos button { padding: 8px 6px; line-height: 1.15; }
 .abertura { display: grid; gap: 14px; } .abertura p { font-size: 18px; }
 .acoes { display: grid; gap: 10px; } .acoes button { min-height: 56px; font-size: 18px; }
 .dia { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
@@ -93,8 +95,7 @@ kbd { display: none; font: inherit; font-size: 14px; padding: 2px 9px; border-ra
 .licao-recado:empty { display: none; } .licao-recado strong { font-size: 20px; font-weight: 800; } .licao-rodape .fila { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .licao-rodape button { min-height: 56px; font-size: 17px; line-height: 1.15; }
 
 /* ---------- figuras */
-.figura, .braco-inteiro { width: 100%; min-width: 0; } .braco-inteiro { display: grid; gap: 4px; }
-.rolavel { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.figura { width: 100%; min-width: 0; }
 svg.braco { display: block; width: max(100%, min(var(--largura), 760px)); max-width: calc(var(--largura) * 1.2); }
 .diagrama { width: 260px; max-width: 100%; display: block; } .clicavel .diagrama { width: min(320px, 100%); max-height: 56dvh; }
 .pauta { width: min(380px, 100%); display: block; }
@@ -107,7 +108,7 @@ svg.braco { display: block; width: max(100%, min(var(--largura), 760px)); max-wi
 .diagrama .nome { font-size: 24px; } .diagrama .solta { font-size: 17px; }
 :is(.braco, .diagrama) .numero { color: var(--texto-fraco); font-weight: 500; }
 .traste { stroke: var(--borda); stroke-width: 1.5; } .capo { stroke: var(--texto); stroke-width: 5; }
-.corda { stroke: var(--texto-fraco); } .corda.longe { opacity: .3; } .diagrama .corda { stroke-width: 1.5; }
+.corda { stroke: var(--texto-fraco); } .diagrama .corda { stroke-width: 1.5; }
 .pauta .traste { stroke: var(--texto-fraco); }
 .bolinha { fill: var(--painel-2); }
 .marca circle { fill: var(--painel-2); stroke: var(--texto-fraco); stroke-width: 1.5; }

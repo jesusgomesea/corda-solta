@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { corrigir, sorteDe, type Exercicio } from '../src/estudo/exercicios'
+import { corrigir, corrigirTeclas, distanciaDaNota, sorteDe, type Exercicio } from '../src/estudo/exercicios'
 import { acordeSoa, notasNoSom } from '../src/estudo/escuta'
 import * as M from '../src/estudo/musica'
 import * as P from '../src/estudo/progresso'
 import { conferirRitmo, instantes } from '../src/estudo/ritmo'
-import { LICOES, TRILHA } from '../src/estudo/trilha'
+import { corda, tecla } from '../src/estudo/som'
+import { CURSOS, LICOES, TRILHA as TUDO, cursoDa } from '../src/estudo/trilha'
 
 // ---------- teoria, conferida com as tabelas e os gabaritos da apostila
 test('escalas maiores, com a letra certa em cada nota', () => {
@@ -45,19 +46,32 @@ test('todo desenho de acorde tem só notas do acorde, com a terça e a tônica n
   }
 })
 
+const TRILHA = CURSOS[0].unidades // as contas do progresso valem para cada curso; o de violão serve de exemplo
+
 // ---------- trilha
-test('nada cita a apostila nem o aplicativo de computador', () => assert.ok(!/apostila|pedaleira|Estúdio/i.test(JSON.stringify(TRILHA))))
+test('três cursos, com quatro módulos cada, em ordem e completos', () => {
+  assert.deepEqual(CURSOS.map((c) => c.id), ['violao', 'teclado', 'canto'])
+  for (const c of CURSOS) {
+    assert.deepEqual(c.modulos.map((m) => m.n), [1, 2, 3, 4])
+    assert.deepEqual([...new Set(c.unidades.map((u) => u.modulo))], [1, 2, 3, 4], c.id)
+    assert.deepEqual(c.unidades.map((u) => u.modulo), c.unidades.map((u) => u.modulo).sort(), c.id)
+    for (const m of c.modulos) assert.ok(c.unidades.filter((u) => u.modulo === m.n).length >= 3, `${c.id} ${m.n}`)
+  }
+  for (const c of CURSOS.slice(1)) assert.deepEqual(c.modulos.map((m) => m.titulo), ['Teoria', 'Iniciante', 'Médio', 'Avançado'])
+  assert.equal(cursoDa('ar.apoio')?.id, 'canto')
+})
+test('nada cita a apostila nem o aplicativo de computador', () => assert.ok(!/apostila|pedaleira|Estúdio/i.test(JSON.stringify(TUDO))))
 test('ids únicos e unidades completas', () => {
   assert.equal(new Set(LICOES.map((l) => l.id)).size, LICOES.length)
-  assert.equal(new Set(TRILHA.map((u) => u.id)).size, TRILHA.length)
-  for (const u of TRILHA) { assert.ok(u.licoes.length >= 3, u.id); for (const l of u.licoes) { assert.ok(l.id.startsWith(`${u.id}.`)); assert.ok(l.ideias.length > 0) } }
+  assert.equal(new Set(TUDO.map((u) => u.id)).size, TUDO.length)
+  for (const u of TUDO) { assert.ok(u.licoes.length >= 3, u.id); for (const l of u.licoes) { assert.ok(l.id.startsWith(`${u.id}.`)); assert.ok(l.ideias.length > 0) } }
 })
 test('todo exercício de toda lição tem resposta, em cem sorteios', () => {
   const erro = (l: string, s: number, e: Exercicio) => `${l} (${s}): ${JSON.stringify(e)}`
   for (const l of LICOES) for (let s = 1; s <= 100; s++) {
     const lista = l.exercicios(sorteDe(s * 7919))
     assert.ok(lista.length >= 5, l.id)
-    assert.ok(lista.some((e) => e.tipo !== 'tocar' && e.tipo !== 'missao'), `${l.id} só com instrumento`)
+    assert.ok(lista.filter((e) => e.tipo !== 'tocar' && e.tipo !== 'missao' && e.tipo !== 'cantar').length >= 2, `${l.id} quase só com instrumento`)
     for (const e of lista) {
       const q = erro(l.id, s, e)
       assert.ok(e.pergunta && !/undefined|NaN/.test(JSON.stringify(e)), q)
@@ -68,12 +82,39 @@ test('todo exercício de toda lição tem resposta, em cem sorteios', () => {
         case 'pares': assert.ok(e.pares.length >= 2 && new Set(e.pares.map((x) => x[0])).size === e.pares.length && new Set(e.pares.map((x) => x[1])).size === e.pares.length, q); break
         case 'braco': assert.ok(e.certos.length && e.certos.every((x) => x.casa <= e.ate && (!e.corda || x.corda === e.corda)), q); break
         case 'desenhar': assert.equal(e.forma.length, 6, q); break
-        case 'tocar': assert.ok(e.nota !== undefined || M.FORMAS[e.acorde!], q); break
+        case 'tocar': assert.ok(e.nota !== undefined || M.notasDoAcorde(e.acorde!).length >= 3, q); break
+        case 'teclas': {
+          assert.ok(e.certos.length && e.certos.every((m) => m >= e.de && m <= e.ate) && !M.ehPreta(e.de) && !M.ehPreta(e.ate), q)
+          assert.ok(corrigirTeclas(e, e.modo === 'uma' ? [e.certos[0]] : e.certos), q); assert.ok(!corrigirTeclas(e, [e.certos[0] + 1]), q)
+          assert.ok(e.modo !== 'todas' || new Set(e.certos).size === e.certos.length, q); break
+        }
+        case 'cantar': assert.ok(e.notas.length && e.segura >= 0.4 && e.segura <= 3 && (!e.silabas || e.silabas.length === e.notas.length) && e.notas.every((m) => m >= 48 && m <= 76), q); break
         case 'ritmo': assert.ok(e.toques.length && e.toques.every((t) => t < e.tempos) && e.contagem.length, q); break
         case 'missao': assert.ok(e.segundos >= 30, q); break
       }
     }
   }
+})
+
+test('figuras do teclado cabem no desenho', () => {
+  for (const l of LICOES) for (const f of [...l.ideias.map((i) => i.figura), ...Array.from({ length: 20 }, (_, k) => l.exercicios(sorteDe(k * 977 + 3))).flat().map((e) => e.figura)]) if (f?.tipo === 'teclas') assert.ok(!M.ehPreta(f.de ?? 60) && !M.ehPreta(f.ate ?? 72) && f.marcas.every((m) => m.midi >= (f.de ?? 60) && m.midi <= (f.ate ?? 72)), `${l.id} ${JSON.stringify(f)}`)
+})
+test('teclado: inversões, qualquer oitava e melodia em ordem', () => {
+  assert.deepEqual([0, 1, 2].map((q) => M.inversao('C', q)), [[60, 64, 67], [64, 67, 72], [67, 72, 76]])
+  const e = { tipo: 'teclas', pergunta: '', de: 60, ate: 84 } as const
+  assert.ok(corrigirTeclas({ ...e, modo: 'todas', certos: [60, 64, 67], oitava: true }, [67, 72, 64]))
+  assert.ok(!corrigirTeclas({ ...e, modo: 'todas', certos: [64, 67, 72] }, [60, 64, 67]))
+  assert.ok(!corrigirTeclas({ ...e, modo: 'todas', certos: [60, 64, 67], oitava: true }, [60, 64, 67, 71]))
+  assert.ok(!corrigirTeclas({ ...e, modo: 'ordem', certos: [60, 62] }, [62, 60]))
+})
+test('canto: a oitava não conta, e a direção do ajuste está certa', () => {
+  const f = (m: number) => 440 * 2 ** ((m - 69) / 12)
+  for (const o of [-24, -12, 0, 12]) assert.ok(Math.abs(distanciaDaNota(f(60 + o), 60)) < 1e-9)
+  assert.ok(distanciaDaNota(f(47.5), 60) < 0 && distanciaDaNota(f(48.7), 60) > 0)
+})
+test('os dois timbres soam na nota certa', () => {
+  const nivel = (x: Float32Array, hz: number) => { let a = 0, b = 0; for (let i = 0; i < 16000; i++) { const w = (2 * Math.PI * hz * i) / 48000; a += x[i + 2400] * Math.cos(w); b += x[i + 2400] * Math.sin(w) } return Math.hypot(a, b) }
+  for (const som of [corda, tecla]) for (const m of [48, 60, 72]) { const x = som(m, 48000), hz = 440 * 2 ** ((m - 69) / 12); assert.ok(x.every(Number.isFinite) && nivel(x, hz) > 3 * nivel(x, hz * 1.04) && nivel(x, hz) > 3 * nivel(x, hz * 0.96), `${som.name} ${m}`) }
 })
 
 // ---------- ritmo

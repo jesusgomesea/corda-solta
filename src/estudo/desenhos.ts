@@ -1,7 +1,7 @@
 // Braço, acorde, pauta, batida e cifras, em SVG e HTML.
 import { el } from '../dom'
-import type { Figura, Marca } from './exercicios'
-import type { Forma, Lugar } from './musica'
+import type { Figura, Marca, MarcaTecla } from './exercicios'
+import { ehPreta, nomeDoMidi, type Forma, type Lugar } from './musica'
 
 type Atributos = Record<string, string | number | undefined>
 function svg(tag: string, a: Atributos = {}, ...filhos: (Node | string)[]): SVGElement {
@@ -33,16 +33,18 @@ export function braco(o: { marcas: Marca[]; de?: number; ate?: number; corda?: n
     alvo.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.stopPropagation(); o.aoClicar!({ corda, casa }) } })
     g.append(alvo)
   }
-  const caixa = el('div', { className: 'rolavel' }, g), dica = el('small', { className: 'rolavel-dica', hidden: true }, 'Arraste para o lado para ver o resto do braço.')
+  const fortes = o.marcas.filter((m) => m.forte), lista = fortes.length === 1 ? fortes : o.marcas
+  // Com notas pelo braço todo, começar do capo é mais natural.
+  return rolavel(g, lista.length && lista.length < 8 ? lista.reduce((s, m) => s + x(m.casa), 0) / lista.length / larg : null, 'Arraste para o lado para ver o resto do braço.')
+}
+/** Caixa que rola para o lado, já parada em `meio` (de 0 a 1). `data-fixo`, em quem a contém, desliga isso. */
+function rolavel(g: SVGElement, meio: number | null, aviso: string): HTMLElement {
+  const caixa = el('div', { className: 'rolavel' }, g), dica = el('small', { className: 'rolavel-dica', hidden: true }, aviso)
   const inteiro = el('div', { className: 'braco-inteiro' }, caixa, dica)
   requestAnimationFrame(() => {
     if (caixa.scrollWidth <= caixa.clientWidth + 1) return
     dica.hidden = false
-    if ((inteiro.parentElement as HTMLElement | null)?.dataset.fixo || !o.marcas.length) return
-    const alvo = o.marcas.filter((m) => m.forte), lista = alvo.length === 1 ? alvo : o.marcas
-    const meio = lista.reduce((s, m) => s + x(m.casa), 0) / lista.length / larg
-    // Com notas pelo braço todo, começar do capo é mais natural.
-    if (lista.length < 8) caixa.scrollLeft = meio * caixa.scrollWidth - caixa.clientWidth / 2
+    if (meio !== null && !(inteiro.parentElement as HTMLElement | null)?.dataset.fixo) caixa.scrollLeft = meio * caixa.scrollWidth - caixa.clientWidth / 2
   })
   return inteiro
 }
@@ -69,26 +71,54 @@ export function acorde(forma: Forma, o: { nome?: string; aoClicar?: (corda: numb
   return g
 }
 
-function pauta(passo: number): SVGElement {
-  const L = 16, Y = 40, y = Y + 4 * L - passo * (L / 2)
-  const g = svg('svg', { class: 'pauta', viewBox: '0 0 260 150', role: 'img', 'aria-label': 'Uma nota na pauta, em clave de Sol' })
+function pauta(passo: number, clave: 'sol' | 'fa' = 'sol'): SVGElement {
+  const L = 16, Y = 44, y = Y + 4 * L - passo * (L / 2)
+  const g = svg('svg', { class: 'pauta', viewBox: '0 0 260 158', role: 'img', 'aria-label': `Uma nota na pauta, em clave de ${clave === 'sol' ? 'Sol' : 'Fá'}` })
   for (let i = 0; i < 5; i++) g.append(svg('line', { class: 'traste', x1: 10, x2: 250, y1: Y + i * L, y2: Y + i * L }))
-  // A clave é um traço simples em volta da linha do Sol, a segunda de baixo.
-  g.append(svg('path', { class: 'clave', d: 'M50 92C44 92 43 82 51 81C61 80 64 96 52 99C36 102 30 84 40 72C48 62 60 52 57 36C56 27 50 28 48 38C46 50 54 90 56 112C57 122 44 124 43 115' }))
+  // Linhas a mais, fora das cinco.
+  for (let p = -2; p >= passo; p -= 2) g.append(svg('line', { class: 'traste', x1: 132, x2: 168, y1: Y + 4 * L - p * (L / 2), y2: Y + 4 * L - p * (L / 2) }))
+  for (let p = 10; p <= passo; p += 2) g.append(svg('line', { class: 'traste', x1: 132, x2: 168, y1: Y + 4 * L - p * (L / 2), y2: Y + 4 * L - p * (L / 2) }))
+  // A clave de Sol enrola na 2ª linha; os dois pontos da de Fá cercam a 4ª.
+  if (clave === 'sol') g.append(svg('path', { class: 'clave', transform: 'translate(0 4)', d: 'M50 92C44 92 43 82 51 81C61 80 64 96 52 99C36 102 30 84 40 72C48 62 60 52 57 36C56 27 50 28 48 38C46 50 54 90 56 112C57 122 44 124 43 115' }))
+  else g.append(svg('circle', { class: 'ponto', cx: 36, cy: Y + L, r: 5 }), svg('path', { class: 'clave', d: `M36 ${Y + L}C32 ${Y + 2} 44 ${Y - 3} 52 ${Y + 1}C70 ${Y + 10} 62 ${Y + 44} 30 ${Y + 56}` }), svg('circle', { class: 'ponto', cx: 72, cy: Y + L / 2, r: 3.4 }), svg('circle', { class: 'ponto', cx: 72, cy: Y + L * 1.5, r: 3.4 }))
   g.append(svg('ellipse', { class: 'nota', cx: 150, cy: y, rx: 10.5, ry: 7.6, transform: `rotate(-18 150 ${y})` }), svg('line', { class: 'haste', x1: passo < 4 ? 160 : 140, x2: passo < 4 ? 160 : 140, y1: y, y2: passo < 4 ? y - 50 : y + 50 }))
   return g
 }
 
-const SETAS: Record<string, string> = { D: '↓', U: '↑', '·': '·', X: '×', P: 'P' }
+/** Teclado de `de` a `ate`, que devem ser teclas brancas. Na tela estreita ele rola, como o braço. */
+export function teclas(o: { marcas: MarcaTecla[]; de?: number; ate?: number; /** Escreve onde está o Dó central. */ guia?: boolean; aoTocar?: (midi: number) => void }): HTMLElement {
+  const de = o.de ?? 60, ate = o.ate ?? 72, L = 46, A = 168, brancas: number[] = [], pretas: number[] = []
+  for (let m = de; m <= ate; m++) (ehPreta(m) ? pretas : brancas).push(m)
+  const larg = brancas.length * L + 4, marca = new Map(o.marcas.map((m) => [m.midi, m]))
+  const x = (m: number) => (ehPreta(m) ? 2 + brancas.indexOf(m - 1) * L + L - 15 : 2 + brancas.indexOf(m) * L)
+  const g = svg('svg', { class: 'teclas', style: `--largura:${larg}px`, viewBox: `0 0 ${larg} ${A + 6}`, role: 'group', 'aria-label': `Teclado${o.marcas.length ? `: ${o.marcas.map((m) => nomeDoMidi(m.midi)).join(', ')}` : ''}` })
+  for (const lista of [brancas, pretas]) for (const m of lista) {
+    const preta = lista === pretas, w = preta ? 30 : L, h = preta ? 104 : A, k = marca.get(m)
+    const t = svg('g', { class: `tecla ${preta ? 'preta' : 'branca'}${k ? (k.forte === false ? ' marcada fraca' : ' marcada') : ''}` }, svg('rect', { x: x(m), y: 2, width: w, height: h, rx: 4 }))
+    if (k) t.append(svg('circle', { class: 'pino', cx: x(m) + w / 2, cy: h - 20, r: 13 }), svg('text', { x: x(m) + w / 2, y: h - 15.500 }, k.texto ?? ''))
+    // O Dó central é a referência de quem está começando.
+    else if (m === 60 && o.guia !== false) t.append(svg('text', { class: 'numero', x: x(m) + w / 2, y: h - 10 }, 'Dó'))
+    if (o.aoTocar) {
+      t.setAttribute('data-midi', String(m)); t.setAttribute('role', 'button'); t.setAttribute('tabindex', '0'); t.setAttribute('aria-label', `${nomeDoMidi(m)}${m === 60 ? ' central' : ''}`)
+      t.classList.add('viva')
+      t.addEventListener('click', () => o.aoTocar!(m))
+      t.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.stopPropagation(); o.aoTocar!(m) } })
+    }
+    g.append(t)
+  }
+  return rolavel(g, o.marcas.length ? o.marcas.reduce((s, m) => s + x(m.midi), 0) / o.marcas.length / larg : null, 'Arraste para o lado para ver o resto do teclado.')
+}
+const SETAS: Record<string, string> = { D: '↓', U: '↑', '·': '·', X: '×', P: 'P', T: '●' }
 export function batida(toques: string, contagem: string[]): HTMLElement {
-  return el('div', { className: 'batida', role: 'img', 'aria-label': `Batida: ${[...toques].map((t) => ({ D: 'baixo', U: 'cima', '·': 'passa', X: 'abafado', P: 'só o baixo' })[t]).join(', ')}` },
+  return el('div', { className: 'batida', role: 'img', 'aria-label': `Batida: ${[...toques].map((t) => ({ D: 'baixo', U: 'cima', '·': 'passa', X: 'abafado', P: 'só o baixo', T: 'toque' })[t]).join(', ')}` },
     ...[...toques].map((t, i) => el('span', { className: t === '·' ? 'passa' : '' }, el('b', {}, SETAS[t]), el('small', {}, contagem[i] ?? ''))))
 }
 export function desenhar(f: Figura): Node {
   switch (f.tipo) {
     case 'braco': return braco(f)
     case 'acorde': return acorde(f.forma, { nome: f.nome })
-    case 'pauta': return pauta(f.passo)
+    case 'pauta': return pauta(f.passo, f.clave)
+    case 'teclas': return teclas(f)
     case 'batida': return batida(f.toques, f.contagem)
     case 'cifras': return el('div', { className: 'cifras' }, ...f.itens.map((x) => el('span', {}, el('b', {}, x.cifra), x.grau && el('small', {}, x.grau))))
   }

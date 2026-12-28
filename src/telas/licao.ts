@@ -1,16 +1,16 @@
 // Uma lição, do começo ao fim: explica, pergunta, corrige e repete o que foi errado.
 import { acharFrequencia } from '../estudo/afinador'
 import { perguntar, temDialogo } from '../dialogo'
-import { el } from '../dom'
+import { el, guardar, lerGuardado } from '../dom'
 import { acordeSoa, notasNoSom } from '../estudo/escuta'
-import { acorde, braco, desenhar } from '../estudo/desenhos'
-import { comInstrumento, corrigir, embaralhar, respostaCerta, type Exercicio, type Resposta, type Sorte } from '../estudo/exercicios'
-import { mod12, nomeEm, type Forma, type Lugar } from '../estudo/musica'
+import { acorde, braco, desenhar, teclas } from '../estudo/desenhos'
+import { comInstrumento, corrigir, corrigirTeclas, distanciaDaNota, embaralhar, respostaCerta, type Exercicio, type Resposta, type Sorte } from '../estudo/exercicios'
+import { mod12, nomeDoMidi, nomeEm, porExtenso, type Forma, type Lugar } from '../estudo/musica'
 import { conferirRitmo, instantes } from '../estudo/ritmo'
+import type { Ouvido } from '../estudo/ouvido'
 import type { Sons } from '../estudo/som'
 import type { Ideia } from '../estudo/trilha'
 import { icone } from '../icones'
-import type { Microfone } from '../microfone'
 
 export interface Passo { exercicio: Exercicio; /** Lição de onde veio. */ licao: string }
 export interface Resultado { /** Parte acertada de primeira, no total e por lição. */ acerto: number; porLicao: Record<string, number> }
@@ -21,6 +21,9 @@ export interface PedidoLicao {
   /** Na prova, erro não volta no fim. */
   prova?: boolean
   sorte: Sorte
+  timbre: 'corda' | 'tecla'
+  /** O botão de quem não pode tocar ou cantar agora. */
+  agoraNao: string
   /** Tela do fim. Recebe o resultado e devolve o que mostrar. */
   fim(r: Resultado): Node[]
   sair(): void
@@ -36,23 +39,26 @@ interface Vez {
 }
 
 /** `tentarSair` pergunta antes, se já há o que perder: serve ao X, ao Esc e ao botão Voltar do celular. */
-export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { elemento: HTMLElement; tentarSair(): Promise<boolean> } {
+export function abrirLicao(mic: Ouvido, sons: Sons, pedido: PedidoLicao): { elemento: HTMLElement; tentarSair(): Promise<boolean> } {
   const fila: Passo[] = [...pedido.passos]
   const total = fila.length + pedido.ideias.length
   const primeiras = new Map<Passo, boolean>()
   let ideia = 0, feitos = 0, vez: Vez | null = null, fase: 'ideia' | 'responde' | 'corrigido' | 'fim' = 'ideia'
   let quadro = 0, correcao = 0
+  sons.timbre = pedido.timbre
   const barra = el('i', {})
   const corpo = el('div', { className: 'licao-corpo' })
   const recado = el('div', { className: 'licao-recado', role: 'status' })
   const botao = el('button', { className: 'principal licao-seguir', onclick: () => seguir() }, 'Continuar')
-  const pular = el('button', { className: 'licao-pular', hidden: true, onclick: () => semInstrumento() }, 'Estou sem o instrumento')
+  const pular = el('button', { className: 'licao-pular', hidden: true, onclick: () => semInstrumento() }, pedido.agoraNao)
   const rodape = el('footer', { className: 'licao-rodape' }, recado, el('div', { className: 'fila' }, pular, botao))
   const elemento = el('section', { className: 'licao', 'aria-label': pedido.titulo },
     el('header', {}, el('button', { className: 'so-icone', title: 'Sair da lição (Esc)', 'aria-label': 'Sair da lição', onclick: () => void sair() }, icone('fechar')),
       el('div', { className: 'licao-barra', role: 'progressbar', 'aria-label': 'Andamento da lição' }, barra), el('small', {}, pedido.titulo)), corpo, rodape)
 
   const ouvir = (som: NonNullable<Exercicio['som']>) => el('button', { className: 'licao-ouvir', title: 'Ouvir (O)', 'data-ouvir': true, onclick: () => void sons.tocar(som) }, icone('som'), 'Ouvir')
+  /** Cantar tem o seu próprio Ouvir, porque a oitava da referência muda. */
+  const mudo = (e: Exercicio) => e.tipo === 'cantar'
   const andar = () => { barra.style.width = `${(feitos / Math.max(1, total)) * 100}%` }
 
   /** Encerra o que estiver soando, contando ou escutando. Toda troca de passo e toda saída passam por aqui. */
@@ -85,7 +91,7 @@ export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { e
     // Nestes, a figura é a própria resposta, ou já é desenhada pelo exercício.
     const figura = e.figura && e.tipo !== 'ritmo' && el('div', { className: 'figura' }, desenhar(e.figura))
     // Ouvir a resposta antes de responder estragaria a pergunta de desenhar.
-    const som = e.som && e.tipo !== 'desenhar' && e.tipo !== 'montar' && ouvir(e.som)
+    const som = e.som && e.tipo !== 'desenhar' && e.tipo !== 'montar' && !mudo(e) && ouvir(e.som)
     corpo.scrollTop = 0
     corpo.replaceChildren(el('div', { className: `exercicio ${e.tipo}` }, el('h2', {}, e.pergunta), figura, som, ...vez.corpo))
     botao.textContent = vez.conferir ? 'Conferir' : 'Pular'
@@ -111,8 +117,8 @@ export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { e
     botao.textContent = 'Continuar'; botao.disabled = botao.hidden = false; pular.hidden = true
     andar()
     sons.sinal(certo)
-    for (const b of corpo.querySelectorAll<HTMLElement>('button:not([data-ouvir]), .alvo')) b.style.pointerEvents = 'none'
-    if (e.som && (e.tipo === 'desenhar' || e.tipo === 'montar')) correcao = window.setTimeout(() => void sons.tocar(e.som!), 350)
+    for (const b of corpo.querySelectorAll<HTMLElement>('button:not([data-ouvir]), .alvo, .tecla')) b.style.pointerEvents = 'none'
+    if (e.som && (e.tipo === 'desenhar' || e.tipo === 'montar' || mudo(e))) correcao = window.setTimeout(() => void sons.tocar(e.som!), 350)
   }
 
   function seguir() {
@@ -214,6 +220,8 @@ export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { e
       }
       case 'ritmo': return vezRitmo(e)
       case 'tocar': return vezTocar(e)
+      case 'teclas': return vezTeclas(e)
+      case 'cantar': return vezCantar(e)
       case 'missao': return vezMissao(e)
     }
   }
@@ -266,8 +274,8 @@ export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { e
 
   function vezTocar(e: Extract<Exercicio, { tipo: 'tocar' }>): Vez {
     const estado = el('p', { className: 'licao-estado', role: 'status' })
-    const ligar = el('button', { className: 'principal', onclick: async () => { ligar.disabled = true; try { await mic.abrir(); mostrar() } catch (erro) { estado.textContent = erro instanceof Error ? erro.message : String(erro) } ligar.disabled = false } }, 'Usar o microfone')
-    const mostrar = () => { ligar.hidden = mic.aberto; estado.textContent = mic.aberto ? 'Estou ouvindo… Toque perto do aparelho.' : 'Posso ouvir o seu instrumento pelo microfone. O som não é gravado nem sai do seu aparelho.' }
+    const ligar = el('button', { className: 'principal', onclick: async () => { ligar.disabled = true; try { await mic.abrir(); mostrar() } catch (erro) { estado.textContent = erro instanceof Error ? erro.message : String(erro) } ligar.disabled = false } }, mic.botao)
+    const mostrar = () => { ligar.hidden = mic.aberto; estado.textContent = mic.aberto ? 'Estou ouvindo…' : mic.convite }
     const onda = new Float32Array(new ArrayBuffer(8192 * 4)), espectro = new Float32Array(new ArrayBuffer(4096 * 4))
     let seguidas = 0, ultima = 0
     function escutar(agora: number) {
@@ -282,7 +290,7 @@ export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { e
         if (f) {
           const m = 69 + 12 * Math.log2(f / 440), longe = Math.abs(m - Math.round(m))
           bate = longe < 0.35 && Math.round(m) === e.nota
-          if (!bate) estado.textContent = longe >= 0.35 ? 'Entre duas notas: confira a afinação.' : mod12(Math.round(m)) === mod12(e.nota!) ? 'A nota é essa, mas em outra oitava.' : 'Ouvi outra nota. Confira a corda e a casa.'
+          if (!bate) estado.textContent = longe >= 0.35 ? 'Entre duas notas: confira a afinação.' : mod12(Math.round(m)) === mod12(e.nota!) ? 'A nota é essa, mas em outra oitava.' : 'Ouvi outra nota. Confira a posição.'
         }
       }
       seguidas = bate ? seguidas + 1 : 0
@@ -291,6 +299,84 @@ export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { e
     mostrar()
     quadro = requestAnimationFrame(escutar)
     return { corpo: [ligar, estado], soltar: () => cancelAnimationFrame(quadro) }
+  }
+
+  /** Teclado na tela. Cada toque soa; no acorde, tocar de novo desmarca. */
+  function vezTeclas(e: Extract<Exercicio, { tipo: 'teclas' }>): Vez {
+    let tocadas: number[] = []
+    const caixa = el('div', { className: 'figura clicavel' }), linha = el('p', { className: 'tocadas', role: 'status' })
+    const apagar = el('button', { className: 'apagar', onclick: () => { if (fase === 'responde') { tocadas = []; redesenhar() } } }, 'Apagar')
+    const redesenhar = (certos?: number[]) => {
+      const onde = caixa.querySelector('.rolavel')?.scrollLeft
+      const mostrar = certos ?? tocadas
+      // Em "ache a nota", mostrar o Dó entregaria a resposta.
+      caixa.replaceChildren(teclas({ de: e.de, ate: e.ate, guia: e.modo !== 'uma', marcas: [...new Set(mostrar)].map((midi) => ({ midi, texto: certos ? nomeDoMidi(midi) : e.modo === 'ordem' ? String(tocadas.lastIndexOf(midi) + 1) : '●' })), aoTocar: (midi) => {
+        if (fase !== 'responde') return
+        void sons.nota(midi)
+        if (e.modo === 'uma') tocadas = [midi]
+        else if (e.modo === 'todas') tocadas = tocadas.includes(midi) ? tocadas.filter((x) => x !== midi) : [...tocadas, midi]
+        else if (tocadas.length < e.certos.length) tocadas = [...tocadas, midi]
+        redesenhar(); conferirPronta()
+      } }))
+      if (onde !== undefined) { caixa.dataset.fixo = '1'; caixa.querySelector('.rolavel')!.scrollLeft = onde }
+      if (certos) delete caixa.dataset.fixo
+      if (e.modo === 'ordem') linha.textContent = e.certos.map((_, i) => (certos ? nomeDoMidi(certos[i]) : tocadas[i] === undefined ? '·' : nomeDoMidi(tocadas[i]))).join('  ')
+      apagar.hidden = e.modo === 'uma' || !tocadas.length || !!certos
+      conferirPronta()
+    }
+    redesenhar()
+    return { corpo: [caixa, ...(e.modo === 'ordem' ? [linha] : []), ...(e.modo === 'uma' ? [] : [apagar])],
+      pronta: () => (e.modo === 'uma' ? tocadas.length === 1 : e.modo === 'ordem' ? tocadas.length === e.certos.length : tocadas.length > 1),
+      conferir: () => { const certo = corrigirTeclas(e, tocadas); redesenhar(certo ? tocadas : e.modo === 'uma' ? [e.certos[0]] : e.certos); return { certo } },
+      tecla: (k) => { if (k.key !== 'Backspace' || !tocadas.length) return false; tocadas = tocadas.slice(0, -1); redesenhar(); return true } }
+  }
+
+  /** Ouve a voz e mostra se está acima ou abaixo. Não há resposta errada: a nota espera. */
+  function vezCantar(e: Extract<Exercicio, { tipo: 'cantar' }>): Vez {
+    let qual = 0, seguro = 0, surdoAte = 0, ultima = 0, oitava = lerGuardado('vozOitava', 0)
+    const alvos = e.notas.map((m, i) => el('span', {}, e.silabas?.[i] ?? porExtenso(nomeDoMidi(m)), el('i', {})))
+    const agulha = el('i', {}), medidor = el('div', { className: 'afinacao', role: 'img', 'aria-label': 'Acima ou abaixo da nota' }, agulha)
+    const estado = el('p', { className: 'licao-estado', role: 'status' })
+    const ligar = el('button', { className: 'principal', onclick: async () => { ligar.disabled = true; try { await mic.abrir(); mostrar(); tocar() } catch (erro) { estado.textContent = erro instanceof Error ? erro.message : String(erro) } ligar.disabled = false } }, mic.botao)
+    const mostrar = () => { ligar.hidden = mic.aberto; medidor.hidden = !mic.aberto; if (!mic.aberto) estado.textContent = mic.convite }
+    /** Enquanto a referência soa, não escuta: o microfone ouviria o alto-falante e daria certo sozinho. */
+    function tocar() {
+      const som = e.som ?? { grupos: e.notas.map((x) => [x]) }, passo = som.passo ?? 0.8
+      const notas = { grupos: som.grupos.map((g) => g.map((x) => x + oitava * 12)), passo }
+      surdoAte = performance.now() + ((som.grupos.length - 1) * passo + 2.4) * 1000; estado.textContent = 'Ouça…'
+      void sons.tocar(notas)
+    }
+    const oitavas = el('div', { className: 'segmentos', role: 'group', 'aria-label': 'Altura da referência' }, ...([[-1, 'Voz grave'], [0, 'Voz aguda']] as const).map(([v, nome]) => el('button', { 'aria-pressed': String(v === oitava), 'data-oitava': v, onclick: () => {
+      oitava = v; guardar('vozOitava', v)
+      for (const b of oitavas.querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.oitava) === v))
+      tocar()
+    } }, nome)))
+    const onda = new Float32Array(new ArrayBuffer(8192 * 4))
+    const pintar = () => alvos.forEach((a, i) => { a.className = i < qual ? 'cantada' : i === qual ? 'agora' : ''; a.querySelector('i')!.style.width = `${i < qual ? 100 : i === qual ? Math.min(100, (seguro / e.segura) * 100) : 0}%` })
+    function escutar(agora: number) {
+      quadro = requestAnimationFrame(escutar)
+      const a = mic.analisador, passou = (agora - ultima) / 1000
+      if (!a || passou < 0.05 || fase !== 'responde') return
+      ultima = agora
+      if (agora < surdoAte) return
+      a.getFloatTimeDomainData(onda)
+      // Só o trecho mais novo: a janela inteira ainda teria a nota anterior.
+      const f = mic.nivel() > 0.012 ? acharFrequencia(onda.subarray(4096), a.context.sampleRate) : null
+      medidor.classList.toggle('calada', !f)
+      if (!f) { estado.textContent = qual ? 'Continue…' : 'Pode cantar.'; seguro = Math.max(0, seguro - passou * 0.5); return pintar() }
+      const d = distanciaDaNota(f, e.notas[qual]), dentro = Math.abs(d) <= 0.5
+      agulha.style.left = `${50 + Math.max(-1, Math.min(1, d / 3)) * 48}%`
+      medidor.classList.toggle('dentro', dentro)
+      estado.textContent = dentro ? 'Isso! Segure.' : d < 0 ? 'Suba um pouco.' : 'Desça um pouco.'
+      seguro = dentro ? seguro + Math.min(0.2, passou) : Math.max(0, seguro - passou * 0.7)
+      if (seguro >= e.segura) { qual++; seguro = 0 }
+      pintar()
+      if (qual >= e.notas.length) corrigido(true, 'Você cantou na nota.')
+    }
+    mostrar(); pintar()
+    if (mic.aberto) tocar()
+    quadro = requestAnimationFrame(escutar)
+    return { corpo: [el('div', { className: 'cantar-notas' }, ...alvos), medidor, estado, el('div', { className: 'fila' }, ligar, el('button', { 'data-ouvir': true, title: 'Ouvir (O)', onclick: () => tocar() }, icone('som'), 'Ouvir a nota')), oitavas], soltar: () => cancelAnimationFrame(quadro) }
   }
 
   function vezMissao(e: Extract<Exercicio, { tipo: 'missao' }>): Vez {
@@ -304,6 +390,16 @@ export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { e
       corrigido(true, conta && e.meta ? (n >= e.meta ? `${n}: passou da meta de ${e.meta}!` : `${n}. A meta é ${e.meta}; amanhã sai mais.`) : undefined, false)
     }
     const pronto = el('button', { onclick: () => acabar() }, 'Já fiz')
+    // Etapas que se repetem, como inspirar e soltar: a barra enche no tempo de cada uma.
+    const ciclo = e.fases?.reduce((s, f) => s + f.segundos, 0) ?? 0, cheio = el('i', {}), nomeFase = el('strong', {}, e.fases?.[0].nome ?? '')
+    const guia = e.fases && el('div', { className: 'respiro', role: 'status' }, nomeFase, el('span', {}, cheio))
+    const guiar = (passou: number) => {
+      if (!e.fases || passou < 0) return
+      let t = passou % ciclo, i = 0
+      while (t >= e.fases[i].segundos && i < e.fases.length - 1) { t -= e.fases[i].segundos; i++ }
+      if (nomeFase.textContent !== e.fases[i].nome) nomeFase.textContent = e.fases[i].nome
+      cheio.style.width = `${(t / e.fases[i].segundos) * 100}%`
+    }
     const comecar = el('button', { className: 'principal', 'data-comecar': true, onclick: async () => {
       comecar.disabled = true
       if (sons.ctx.state !== 'running') await sons.ctx.resume()
@@ -314,6 +410,7 @@ export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { e
         const passou = sons.ctx.currentTime - inicio
         // Agenda os cliques um pouco antes: quem marca o tempo é o relógio de áudio.
         if (e.bpm) while (marcado * 60 / e.bpm < Math.min(passou + 0.5, e.segundos)) { sons.clique(inicio + (marcado * 60) / e.bpm, marcado % 4 === 0); marcado++ }
+        guiar(passou)
         const falta = Math.max(0, Math.ceil(e.segundos - Math.max(0, passou)))
         relogio.textContent = `${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}`
         if (falta) return
@@ -322,7 +419,7 @@ export function abrirLicao(mic: Microfone, sons: Sons, pedido: PedidoLicao): { e
         perguntaConta.hidden = false; pronto.textContent = 'Pronto'; conta!.focus()
       }, 100)
     } }, 'Começar')
-    return { corpo: [relogio, el('div', { className: 'fila' }, comecar, pronto), ...(perguntaConta ? [perguntaConta] : [])], soltar: () => { solto = true; clearInterval(timer) } }
+    return { corpo: [...(guia ? [guia] : []), relogio, el('div', { className: 'fila' }, comecar, pronto), ...(perguntaConta ? [perguntaConta] : [])], soltar: () => { solto = true; clearInterval(timer) } }
   }
   const mod = (a: number, b: number) => ((a % b) + b) % b
 

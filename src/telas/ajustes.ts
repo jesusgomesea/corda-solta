@@ -35,7 +35,7 @@ export function telaAjustes(ap: Aparelho) {
       el('section', {}, el('h2', {}, 'Sobre'), el('p', {}, 'Corda Solta é gratuito. Não tem anúncios, não pede cadastro e não acompanha o que você faz. Quando você usa o microfone, o som é analisado no próprio aparelho.'), el('p', { className: 'nota' }, `Versão ${VERSAO}`)),
       el('section', {}, el('h2', {}, 'Recomeçar'), el('button', { className: 'perigo', onclick: async () => {
         if (!await perguntar({ titulo: 'Apagar o progresso?', texto: 'As lições feitas, os pontos e os dias seguidos somem deste aparelho. Não dá para desfazer.', sim: 'Apagar', perigo: true })) return
-        guardar('estudo', P.NOVO); guardar('modulo', 1); ap.avisar('Progresso apagado.')
+        guardar('estudo', P.NOVO); guardar('modulos', {}); ap.avisar('Progresso apagado.')
       } }, 'Apagar o progresso')))
   }
   return { elemento, atualizar }
