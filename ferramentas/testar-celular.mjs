@@ -58,7 +58,9 @@ const RESPONDER = `(() => {
     const nome = (t) => t.getAttribute('aria-label').split(' ')[0], vivas = () => todos('.tecla.viva'), s = sei && JSON.parse(sei)
     let antes = null
     const usadas = new Set() // dó e dó, uma oitava acima: o mesmo nome em duas teclas
-    for (const x of s?.nomes ?? [nome(vivas()[0]), nome(vivas()[1])]) { const c = (s ? s.midis : vivas().map((t) => +t.dataset.midi)).filter((m) => nome(vivas().find((t) => +t.dataset.midi === m)) === x).filter((m) => !s || s.nomes.length !== s.midis.length || !usadas.has(m)).sort((a, b) => (antes === null ? a - b : Math.abs(a - antes) - Math.abs(b - antes))); antes = c[0]; usadas.add(antes); clique(vivas().find((t) => +t.dataset.midi === antes)) }
+    // Em acorde, a ordem não importa: basta apertar as teclas marcadas, seja qual for o nome escrito.
+    if (s && s.nomes.length === s.midis.length && !q('.tocadas')) { for (const m of s.midis) clique(vivas().find((t) => +t.dataset.midi === m)) }
+    else for (const x of s?.nomes ?? [nome(vivas()[0]), nome(vivas()[1])]) { const c = (s ? s.midis : vivas().map((t) => +t.dataset.midi)).filter((m) => nome(vivas().find((t) => +t.dataset.midi === m)) === x).filter((m) => !s || s.nomes.length !== s.midis.length || !usadas.has(m)).sort((a, b) => (antes === null ? a - b : Math.abs(a - antes) - Math.abs(b - antes))); antes = c[0]; usadas.add(antes); clique(vivas().find((t) => +t.dataset.midi === antes)) }
     for (let i = 0; q('.licao-seguir').disabled && i < 12; i++) clique(vivas()[i])
     q('.licao-seguir').click()
     const r = q('.licao-recado strong').textContent
@@ -122,6 +124,11 @@ try {
     await tocar('.licao-ver-aula'); await foto('rever'); conferir('dá para reler a aula', await js(`!!document.querySelector('dialog .aula')`)); await js(`document.querySelector('dialog').close()`)
     for (let i = 0; i < 20 && !await js(`!!document.querySelector('.licao .exercicio.escolha')`); i++) await js(RESPONDER)
     await tocar('.licao-nao-sei'); await foto('nao-sei'); conferir('"Não sei" mostra a resposta', await js(`!!document.querySelector('.licao .opcao.certa')`))
+    // Errar de propósito
+    const errou = async () => js(`(() => { const q = (s) => document.querySelector('.licao ' + s); for (let v = 0; v < 40; v++) { if (q('.exercicio.escolha') && !q('.licao-rodape').dataset.estado) { q('.opcao').click(); q('.licao-seguir').click(); if (q('.licao-rodape').dataset.estado === 'errado') return true } if (q('.licao-fim')) return false; if (q('.licao-rodape').dataset.estado) q('.licao-seguir').click(); else if (!q('.exercicio.escolha')) q('.licao-nao-sei').click() } return false })()`)
+    conferir('erra uma pergunta', await errou()); await foto('erro')
+    conferir('o erro explica o que respondeu, o porquê e onde reler', await js(`(() => { const r = document.querySelector('.licao-recado'); return /Você /.test(r.textContent) && !!r.querySelector('.porque') && !!r.querySelector('.reler') })()`))
+    await tocar('.licao .reler'); conferir('reler abre no trecho certo', await js(`!!document.querySelector('dialog .aula')`)); await foto('reler'); await js(`document.querySelector('dialog').close()`)
     // Botão Voltar do celular
     await js('history.back()'); await dormir(400)
     conferir('Voltar pergunta antes de sair', await js(`!!document.querySelector('dialog[open]') && !!document.querySelector('.licao')`))
@@ -129,7 +136,7 @@ try {
     conferir('desistir continua na lição', await js(`!!document.querySelector('.licao') && !document.querySelector('dialog')`))
     await js('history.back()'); await dormir(400); await tocar('dialog .principal'); await dormir(400)
     conferir('confirmar sai da lição, e não do site', await js(`!document.querySelector('.licao') && !!document.querySelector('.modulos')`) && (await js('location.href')) === raiz)
-    await tocar('[data-continuar]'); await fazer(); await foto('fim'); await js(`document.querySelector('.licao-seguir').click()`); await dormir(400)
+    await tocar('[data-continuar]'); await fazer(); await foto('fim'); conferir('o fim lista o que errou, com o porquê', await js(`document.querySelectorAll('.fim-erros > div p').length`) > 0); await js(`document.querySelector('.licao-seguir').click()`); await dormir(400)
     conferir('acabar uma lição guarda e abre a seguinte', !!(await progresso()).licoes['sons.propriedades'] && await js(`document.querySelector('.no.agora').dataset.licao`) === 'sons.cifras')
     conferir('depois da lição, o Voltar não fica preso', !(await js('history.state?.licao')))
     conferir('o dia cabe em uma linha', await js(`document.querySelector('.dia').offsetHeight < 90`)); await foto('caminho')

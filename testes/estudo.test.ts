@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { corrigir, corrigirTeclas, distanciaDaNota, sorteDe, type Exercicio } from '../src/estudo/exercicios'
+import { corrigir, corrigirTeclas, distanciaDaNota, respostaCerta, sorteDe, type Exercicio } from '../src/estudo/exercicios'
+import { explicar } from '../src/estudo/explicar'
 import { acordeSoa, notasNoSom } from '../src/estudo/escuta'
 import * as M from '../src/estudo/musica'
 import * as P from '../src/estudo/progresso'
@@ -122,6 +123,25 @@ test('nenhuma pergunta cobra o que ainda não foi ensinado', () => {
     }
   }
   assert.deepEqual([...faltam], [])
+})
+test('todo erro é explicado: o que respondeu, por que não e onde reler', () => {
+  let comTrecho = 0, total = 0
+  for (const l of LICOES) for (let s = 1; s <= 25; s++) for (const e of exerciciosDa(l.id, sorteDe(s * 7919), false)) {
+    const errada = e.tipo === 'escolha' ? (e.certa + 1) % e.opcoes.length : e.tipo === 'montar' ? [...e.certa].reverse() : e.tipo === 'braco' ? { corda: e.certos[0].corda, casa: e.certos[0].casa + 1 } : e.tipo === 'desenhar' ? e.forma.map((c) => c + 1) : e.tipo === 'teclas' ? e.certos.map((m) => m + 1) : e.tipo === 'pares' ? [[e.pares[0][0], e.pares[1][1], e.pares[0][1]]] : null
+    if (errada === null || (Array.isArray(errada) && e.tipo === 'montar' && errada.join() === e.certa.join())) continue
+    const x = explicar(e, errada, respostaCerta(e), l.id, aulaDa(l.id)), q = `${l.id}: ${e.pergunta} ${JSON.stringify(x)}`
+    assert.ok(x.voce && (x.porque || e.tipo === 'pares') && !/undefined|NaN|null/.test(x.voce + x.porque), q)
+    assert.ok((x.voce + x.porque).length < 420, q)
+    total++; if (x.passo !== null) comTrecho++
+  }
+  assert.ok(comTrecho / total > 0.8, `${comTrecho}/${total}`)
+})
+test('explica com as palavras certas', () => {
+  const e = { tipo: 'escolha', pergunta: 'E agora, várias notas juntas?', opcoes: ['Melodia', 'Harmonia'], certa: 1 } as const, a = aulaDa('sons.propriedades')
+  const x = explicar({ ...e, opcoes: [...e.opcoes] }, 0, 'Harmonia', 'sons.propriedades', a)
+  assert.equal(x.voce, 'Você respondeu "Melodia": são notas uma depois da outra. Não é o caso aqui.'); assert.match(x.porque, /Notas ao mesmo tempo/); assert.equal(a.passos[x.passo!].titulo, 'Melodia, harmonia e ritmo')
+  const t = { tipo: 'teclas', pergunta: 'Monte Cm nas teclas.', modo: 'todas', certos: [60, 63, 67], oitava: true, de: 60, ate: 84, notas: ['C', 'E♭', 'G'] } as const
+  assert.equal(explicar({ ...t, certos: [...t.certos], notas: [...t.notas] }, [60, 64, 67], '', 'triades.menores', null).voce, 'Sobrou Mi. Faltou Mi bemol.')
 })
 test('sem instrumento, toda aula continua completa', () => {
   for (const l of LICOES) for (let s = 1; s <= 30; s++) {

@@ -29,3 +29,8 @@ svg.teclas { display: block; width: max(100%, min(var(--largura), 1000px)); max-
 .aula-exemplo, .aula-resumo { border-top: 1px solid var(--borda); padding-top: 22px; } .aula ul { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
 .quadro-aula { width: min(760px, calc(100vw - 24px)); max-height: 88dvh; overflow: auto; } .quadro-aula .quadro-acoes { position: sticky; bottom: 0; background: var(--fundo); padding: 12px 0; }
 .licao-ver-aula { flex: none; }
+.licao-recado { max-height: 32dvh; overflow: auto; overscroll-behavior: contain; } .licao-recado p { margin-top: 4px; line-height: 1.4; max-width: 68ch; }
+.licao-recado .porque strong { font-size: inherit; font-weight: 750; } .licao-rodape .reler { min-height: 44px; width: auto; min-width: 0; margin-top: 10px; font-size: 15px; padding: 6px 14px; text-align: left; }
+.destaque { outline: 3px solid var(--texto); outline-offset: 10px; border-radius: 4px; scroll-margin-top: 24px; }
+.fins { width: 100%; max-width: 720px; display: grid; gap: 34px; } .fim-erros { display: grid; gap: 18px; border-top: 1px solid var(--borda); padding-top: 22px; }
+.fim-erros h2 { font-family: var(--titulo); font-stretch: 75%; font-size: 27px; font-weight: 800; } .fim-erros p { font-size: 16px; line-height: 1.45; margin-top: 2px; } .fim-erros strong { font-size: 17px; }

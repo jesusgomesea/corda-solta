@@ -46,7 +46,9 @@ export interface Missao extends Comum { tipo: 'missao'; segundos: number; bpm?: 
   fases?: { nome: string; segundos: number }[] }
 /** Tocar nas teclas da tela. `uma`: vale qualquer das certas; `todas`: o acorde inteiro; `ordem`: uma melodia.
     Com `oitava`, a nota vale em qualquer altura. */
-export interface NasTeclas extends Comum { tipo: 'teclas'; modo: 'uma' | 'todas' | 'ordem'; certos: number[]; oitava?: boolean; de: number; ate: number }
+export interface NasTeclas extends Comum { tipo: 'teclas'; modo: 'uma' | 'todas' | 'ordem'; certos: number[]; oitava?: boolean; de: number; ate: number
+  /** Grafia certa das notas: em Cm é Mi♭, e não Ré♯. */
+  notas?: string[] }
 /** Cantar cada nota, em ordem, com o aplicativo ouvindo. Vale em qualquer oitava: cada voz tem a sua. */
 export interface Cantar extends Comum { tipo: 'cantar'; notas: number[]; /** Segundos na nota. */ segura: number; silabas?: string[] }
 export type Exercicio = Escolha | Montar | Pares | NoBraco | Desenhar | Tocar | Ritmo | Missao | NasTeclas | Cantar
@@ -110,6 +112,8 @@ export function corrigir(e: Escolha | Montar | NoBraco | Desenhar, resposta: Res
     case 'desenhar': return (resposta as M.Forma).every((casa, i) => casa === e.forma[i])
   }
 }
+/** Nome da tecla como o exercício escreve. */
+export const nomeNoExercicio = (e: NasTeclas, midi: number) => e.notas?.find((n) => M.classeDe(n) === M.mod12(midi)) ?? M.nomeDoMidi(midi)
 export function respostaCerta(e: Exercicio): string {
   switch (e.tipo) {
     case 'escolha': return e.sons ? `O som ${e.certa + 1}` : e.opcoes[e.certa]
@@ -117,7 +121,7 @@ export function respostaCerta(e: Exercicio): string {
     case 'braco': { const c = e.certos[0]; return `${c.corda}ª corda, ${c.casa ? `casa ${c.casa}` : 'solta'}` }
     case 'desenhar': return e.forma.map((c) => (c < 0 ? '×' : c)).join(' ')
     case 'pares': return e.pares.map(([a, b]) => `${a} = ${b}`).join('; ')
-    case 'teclas': return (e.modo === 'uma' ? [e.certos[0]] : e.certos).map((m) => M.nomeDoMidi(m)).join('  ')
+    case 'teclas': return (e.modo === 'uma' ? [e.certos[0]] : e.certos).map((m) => nomeNoExercicio(e, m)).join('  ')
     default: return ''
   }
 }
